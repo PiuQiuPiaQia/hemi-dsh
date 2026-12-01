@@ -1,8 +1,8 @@
 /** Inline provider quota and balance presentation. */
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Button, IconRefreshOutlineRegular, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, IconRefreshOutlineRegular, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { QuotaWindow } from '@deepseek-ai/dsh-hemi-model-access/types'
-import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
+import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { NS } from './copy.ts'
 import type { ModelAccessActions } from './types.ts'
 import css from './page.module.css'

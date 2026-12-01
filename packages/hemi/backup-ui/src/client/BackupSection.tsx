@@ -4,8 +4,8 @@
  * through the `hemiBackup` Remote namespace.
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Button, Input, Switch, userErrorMessage } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import { Button, Input, Switch, userErrorMessage } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { BackupFailureCode, BackupOperationResult, BackupProgress, BackupSetView, BackupStateView, RestoreApplyResult, RestorePreview } from './types.ts'
 import type { BackupLocaleKey } from './locales.ts'
 import css from './BackupSection.module.css'

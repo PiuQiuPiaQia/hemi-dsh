@@ -1,6 +1,6 @@
 /** Shared provider header and model rows; callers own account and credential operations. */
-import { Button } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
+import { Button } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { NS } from './copy.ts'
 import { ModelPicker } from './ModelPicker.tsx'
 import { ModelConnectionTest } from './ModelConnectionTest.tsx'

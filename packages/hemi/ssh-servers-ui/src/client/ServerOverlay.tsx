@@ -2,7 +2,7 @@
 import { useId, useRef } from 'react'
 import {
   Button, IconWarningOutlineRegular, Input, isMobileDevice, Modal, Toast,
-} from '@deepseek-ai/dsh-client-ui-primitives'
+} from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { ServerDraft, ServerOverlayProps } from './types.ts'
 import { DirectoryField } from './DirectoryField.tsx'
 import { FIELDS, invalidFields, serverInput } from './draft.ts'

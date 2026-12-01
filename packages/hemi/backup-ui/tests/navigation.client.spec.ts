@@ -1,7 +1,7 @@
 /** Independent settings navigation and plugin-owned registration lifetime. */
 import { Context } from '@deepseek-ai/cordis'
 import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
-import { resolveSlotLabel } from '@deepseek-ai/dsh-client-ui-slots'
+import { resolveSlotLabel } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { SlotRegistry } from '@deepseek-ai/dsh-client-ui-renderer/client'
 import { expect, it, onTestFinished } from 'vitest'
 import { mountBackup } from '../src/client/index.ts'

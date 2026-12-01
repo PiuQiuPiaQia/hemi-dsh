@@ -1,8 +1,8 @@
 /** Skin settings with immediately applied, browser-persisted presets. */
 import { useState } from 'react'
 import clsx from 'clsx'
-import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
-import { IconCheckOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives'
+import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
+import { IconCheckOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { HEMI_SKINS, HEMI_DEFAULT_SKIN } from './skins.ts'
 import css from './SkinSection.module.css'
 

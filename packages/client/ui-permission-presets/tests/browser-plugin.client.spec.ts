@@ -15,7 +15,7 @@ import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
 import { RemoteError, TestRemote } from '@deepseek-ai/dsh-client-test-runtime'
 import { remoteDefaultResponses } from '@deepseek-ai/dsh-client-test-runtime/src/assembly/remote-default-responses.ts'
 import { RemoteMock } from '@deepseek-ai/dsh-remote-mock'
-import { userErrorMessage } from '@deepseek-ai/dsh-client-ui-primitives'
+import { userErrorMessage } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { en as commonEn } from '@deepseek-ai/dsh-client-locale/src/locales/en.ts'
 import { apply as settingsApply, inject as settingsInject } from '@deepseek-ai/dsh-client-ui-settings/client'
 import type { CommandDecoration, PopupSelectSpec } from '@deepseek-ai/dsh-client-ui-commands/client'
@@ -79,7 +79,7 @@ async function bench() {
   ctx.slots.register({
     name: 'root',
     children: {
-      'settings.general.item': { kind: 'list', scope: 'root' },
+      'settings.general.group.display.item': { kind: 'list', scope: 'root' },
       'conversation.input.permission': { kind: 'single', scope: 'session' },
     },
   } as never, () => null)
@@ -153,7 +153,7 @@ async function bench() {
       if (ui.kind !== 'popupSelect') throw new Error('expected the popupSelect kind')
       return ui
     },
-    permissionRow: () => ctx.slots.entries('settings.general.item')
+    permissionRow: () => ctx.slots.entries('settings.general.group.display.item')
       .find(entry => entry.component === PermissionRow),
     permissionSelect: () => ctx.slots.entries('conversation.input.permission')
       .find(entry => entry.component === PermissionSelect),
@@ -178,7 +178,7 @@ describe('ui-permission browser plugin', () => {
     expect(c.name).toBe('permission')
     expect(c.ui.kind).toBe('popupSelect')
     const row = b.permissionRow()!
-    expect(row.options).toEqual({ id: 'permission', order: -20 })
+    expect(row.options).toEqual({ id: 'permission', order: 0 })
     const injected = row.inject?.() as PermissionRowInjected | undefined
     expect(injected?.hooks.permission).toBeDefined()
     expect(typeof injected?.load).toBe('function')

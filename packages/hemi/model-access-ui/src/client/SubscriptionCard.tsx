@@ -1,8 +1,8 @@
 /** Shared subscription card for account actions, usage and model management. */
 import { useState } from 'react'
-import { Button, Input } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, Input } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { LoginState, Subscription } from '@deepseek-ai/dsh-hemi-model-access/types'
-import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
+import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { NS } from './copy.ts'
 import { ProviderCardContent } from './ProviderCardContent.tsx'
 import { VvcodeGroups, type VvcodeGroupControls } from './VvcodeGroups.tsx'

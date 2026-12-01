@@ -1,8 +1,8 @@
 /** Session-owned automatic-routing switch inside the native model menu. */
 import { useId, useState } from 'react'
-import { Button, IconCheckOutlineRegular, IconSettingsOutlineRegular, StateDot, Switch, Tooltip, userErrorMessage } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, IconCheckOutlineRegular, IconSettingsOutlineRegular, StateDot, Switch, Tooltip, userErrorMessage } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { ConfigFormSnapshot } from '@deepseek-ai/dsh-client-ui-settings/client'
-import type { HostObservable, InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import type { HostObservable, InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { RemoteFailure } from '@deepseek-ai/dsh-typert-protocol'
 import type {} from '@deepseek-ai/dsh-client-ui-model-selection/client'
 import type {} from '@deepseek-ai/dsh-client-ui-session/client'

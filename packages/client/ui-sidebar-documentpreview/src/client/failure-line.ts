@@ -7,7 +7,7 @@
  */
 import type { RemoteFailure } from '@deepseek-ai/dsh-api-remotes/client'
 import type { TranslateNS } from '@deepseek-ai/dsh-client-locale/client'
-import { userErrorMessage } from '@deepseek-ai/dsh-client-ui-primitives'
+import { userErrorMessage } from '@deepseek-ai/dsh-client-ui-primitives/client'
 
 /** Render a byte count the way a person reads one. */
 function humanBytes(bytes: number): string {

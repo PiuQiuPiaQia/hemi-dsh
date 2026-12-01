@@ -1,7 +1,7 @@
 /** Typed copy for saved SSH server controls; no string implies an established connection. */
 export const NS = 'hemi-ssh-servers'
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
     /** SSH server registration and editing controls. */
     'hemi-ssh-servers': keyof typeof en

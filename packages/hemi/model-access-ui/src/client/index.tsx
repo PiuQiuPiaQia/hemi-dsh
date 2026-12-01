@@ -5,7 +5,7 @@ import type {} from '@deepseek-ai/dsh-client-ui-layout/client'
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 import type {} from '@deepseek-ai/dsh-client-ui-settings/client'
 import type {} from '@deepseek-ai/dsh-client-ui-settings-account/client'
-import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
+import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import accessRemote from '@deepseek-ai/dsh-hemi-model-access/remote'
 import type {} from '@deepseek-ai/dsh-hemi-model-settings/remote'
 import type { RemoteResult } from '@deepseek-ai/dsh-typert-protocol'
@@ -15,7 +15,7 @@ import { AccountSubscriptionCard, type AccountSubscriptionInput } from './Accoun
 import type { ModelAccessActions, ModelTest } from './types.ts'
 import { createModelActionFeedback, ModelActionToast } from './ModelActionToast.tsx'
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface SlotFactoryMap {
     'hemi.models.connections': { scope: 'root'; props: { test: ModelTest }; inject: { actions: ModelAccessActions } & PropsLocale<typeof NS> }
     'hemi.models.account-subscription': {

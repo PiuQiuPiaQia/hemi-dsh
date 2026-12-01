@@ -10,7 +10,7 @@ import { BackupSection, type BackupSectionInjected, type TargetDraft } from './B
 import { en, zh, type BackupLocaleKey } from './locales.ts'
 import type { BackupOperationResult, BackupSetView, BackupStateView, RestoreApplyResult, RestorePreview } from './types.ts'
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap { 'hemi-backup': BackupLocaleKey }
 }
 

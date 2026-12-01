@@ -4,7 +4,7 @@ import type {} from '@deepseek-ai/dsh-client-locale/client'
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 import type {} from '@deepseek-ai/dsh-client-ui-settings/client'
 import type {} from '@deepseek-ai/dsh-hemi-model-access-ui/client'
-import type { InjectFace, PropsLocale, PropsRenderFactories, PropsRenderSlots } from '@deepseek-ai/dsh-client-ui-slots'
+import type { InjectFace, PropsLocale, PropsRenderFactories, PropsRenderSlots } from '@deepseek-ai/dsh-client-ui-slots/client'
 import modelSettingsRemote from '@deepseek-ai/dsh-hemi-model-settings/remote'
 import type { RemoteResult } from '@deepseek-ai/dsh-typert-protocol'
 
@@ -18,7 +18,7 @@ import { NS, en, zh } from './locales.ts'
 
 export { NS } from './locales.ts'
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface SlotMap {
     /** Append root-scoped routing controls below model connections; an empty list leaves no extra controls. */
     'hemi.models.routing': { kind: 'list'; scope: 'root' }

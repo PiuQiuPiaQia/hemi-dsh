@@ -4,7 +4,7 @@
  * accepted prompt.
  */
 import { describe, expect, it, vi } from 'vitest'
-import { userErrorMessage } from '@deepseek-ai/dsh-client-ui-primitives'
+import { userErrorMessage } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { Context } from '@deepseek-ai/cordis'
 import type { InputTriggerController, SubmitOutcome, PickOutcome } from '../src/client/contract/input.ts'
 import { SessionInputShell } from '../src/client/input/facade.ts'

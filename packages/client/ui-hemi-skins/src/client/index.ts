@@ -20,7 +20,7 @@ export const SKINS_NS = 'hemi-skins'
 /** Browser persistence key for the chosen skin (per device). */
 const STORAGE_KEY = 'hemi-skin'
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
     /** The skin section's copy. */
     'hemi-skins': SkinKey

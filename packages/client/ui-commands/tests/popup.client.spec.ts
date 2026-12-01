@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { UserFacingError, userErrorMessage } from '@deepseek-ai/dsh-client-ui-primitives'
+import { UserFacingError, userErrorMessage } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { SelectOption } from '../src/client/contract.ts'
 import type { PopupSpec, TokenSegment } from '../src/client/popup.ts'
 import { filterOptions, PopupSelectController } from '../src/client/popup.ts'

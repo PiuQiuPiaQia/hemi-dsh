@@ -38,8 +38,8 @@ export function assertReleasedV4Header(header: unknown): asserts header is Sessi
       throw new SessionFormatError(`format v4 header ${key} must be a string`)
     }
   }
-  if (header.origin !== undefined && header.origin !== 'subagent') {
-    throw new SessionFormatError('format v4 header origin must be "subagent"')
+  if (header.origin !== undefined && header.origin !== 'subagent' && header.origin !== 'side') {
+    throw new SessionFormatError('format v4 header origin must be "subagent" or "side"')
   }
   if (header.executionTarget !== undefined) {
     const target = header.executionTarget

@@ -3,7 +3,7 @@ import { useRef, useState } from 'react'
 import {
   Button, IconChevronRightOutlineRegular, IconChevronUpOutlineRegular, IconFolderCloseRegular,
   IconGlobeOutlineRegular, Input, Modal, StateDot, Tooltip,
-} from '@deepseek-ai/dsh-client-ui-primitives'
+} from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { SshRemoteDirectory } from '@deepseek-ai/dsh-hemi-ssh-servers/workspace-types'
 import type { SharedProps } from './types.ts'
 import css from './RemoteDirectoryPicker.module.css'

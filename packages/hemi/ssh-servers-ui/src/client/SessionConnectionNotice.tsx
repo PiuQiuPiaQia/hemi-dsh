@@ -1,5 +1,5 @@
 /** Show SSH execution availability beside the composer without changing its draft or history. */
-import type { PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import type { PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
 import { NS } from './locales.ts'
 import css from './SessionConnectionNotice.module.css'

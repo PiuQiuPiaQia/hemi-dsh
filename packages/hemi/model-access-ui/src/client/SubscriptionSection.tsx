@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { LoginState, Subscription } from '@deepseek-ai/dsh-hemi-model-access/types'
-import type { PropsLocale, PropsRenderFactories } from '@deepseek-ai/dsh-client-ui-slots'
+import type { PropsLocale, PropsRenderFactories } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { NS } from './copy.ts'
 import { SubscriptionCard } from './SubscriptionCard.tsx'
 import { VvcodeSubscription } from './VvcodeSubscription.tsx'

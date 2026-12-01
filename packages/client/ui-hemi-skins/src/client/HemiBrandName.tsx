@@ -1,5 +1,5 @@
 /** Locale-owned name for the Hemi distribution's existing sidebar brand seat. */
-import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
+import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import css from './HemiBrandName.module.css'
 
 /** @param props Locale share supplied by the slot registry. @returns Hemi product name. */

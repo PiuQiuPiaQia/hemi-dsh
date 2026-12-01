@@ -1,6 +1,6 @@
 /** Transient native SSH login prompts; responses stay local to this keyed form and are cleared on submission. */
 import { useId, useState } from 'react'
-import { Button, Checkbox, Input, Modal } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, Checkbox, Input, Modal } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { SshAuthenticationChallenge } from '@deepseek-ai/dsh-hemi-ssh-servers/workspace-types'
 import type { AuthenticationOverlayProps } from './types.ts'
 import { AUTHENTICATION_ADDRESS } from './authentication-resources.ts'

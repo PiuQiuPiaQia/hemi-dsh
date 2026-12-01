@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, expect, it, onTestFinished, vi } from 'vitest'
 import { DesktopKeepAwake, type DesktopKeepAwakeState } from '../src/keep-awake.ts'
-import { DesktopSettingsFileError } from '../src/settings-file.ts'
+import { DESKTOP_SETTINGS_VERSION, DesktopSettingsFileError } from '../src/settings-file.ts'
 
 const powerSaveBlocker = vi.hoisted(() => ({ start: vi.fn(() => 7), stop: vi.fn() }))
 vi.mock('electron', () => ({ powerSaveBlocker }))
@@ -57,7 +57,7 @@ it('persists an explicit choice before holding the assertion and releases it aft
   await f.keepAwake.load()
   expect(await f.keepAwake.set(true)).toEqual({ enabled: true })
   expect(JSON.parse(await readFile(f.path, 'utf8'))).toEqual({
-    updates: { channel: 'nightly' }, keep: true, keepAwake: { enabled: true },
+    updates: { channel: 'nightly' }, keep: true, keepAwake: { enabled: true }, version: DESKTOP_SETTINGS_VERSION,
   })
   expect(powerSaveBlocker.start).toHaveBeenCalledWith('prevent-app-suspension')
   expect(powerSaveBlocker.stop).not.toHaveBeenCalled()
@@ -76,7 +76,7 @@ it('answers an unchanged choice without writing and clears a read error through 
   await invalid.keepAwake.load()
   expect(await invalid.keepAwake.set(false)).toEqual({ enabled: false })
   expect(invalid.keepAwake.state).toEqual({ enabled: false })
-  expect(JSON.parse(await readFile(invalid.path, 'utf8'))).toEqual({ keepAwake: { enabled: false } })
+  expect(JSON.parse(await readFile(invalid.path, 'utf8'))).toEqual({ keepAwake: { enabled: false }, version: DESKTOP_SETTINGS_VERSION })
 })
 
 it('rejects a save on an unusable document and leaves state and assertion untouched', async () => {

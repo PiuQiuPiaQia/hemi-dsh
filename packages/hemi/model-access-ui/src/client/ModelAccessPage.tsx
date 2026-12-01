@@ -1,7 +1,7 @@
 /** Model connection methods within the shared settings shell. */
 import { useCallback, useId, useState } from 'react'
-import { SegmentedControl } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { InjectFace, PropsLocale, PropsRenderFactories } from '@deepseek-ai/dsh-client-ui-slots'
+import { SegmentedControl } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { InjectFace, PropsLocale, PropsRenderFactories } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { NewApiDesktopBridge } from '@deepseek-ai/dsh-hemi-model-access/desktop-import'
 import { BrowserImportSection } from './BrowserImportSection.tsx'
 import { KeyProfiles } from './KeyProfiles.tsx'

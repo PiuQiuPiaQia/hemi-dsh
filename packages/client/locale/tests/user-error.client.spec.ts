@@ -1,11 +1,11 @@
 /** Shared operation-error copy resolves through every feature namespace without replaying operations. */
 import { Context } from '@deepseek-ai/cordis'
-import { userErrorMessage } from '@deepseek-ai/dsh-client-ui-primitives'
+import { userErrorMessage } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { expect, it, onTestFinished } from 'vitest'
 import { LocaleRuntime } from '../src/client/index.ts'
 import { en, zh } from '../src/locales/index.ts'
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
     'error-test.first': 'title'
     'error-test.second': 'title'

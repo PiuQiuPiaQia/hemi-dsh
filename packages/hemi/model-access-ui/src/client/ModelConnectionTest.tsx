@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { Button, IconLoadingOutlineRegular, IconPlayOutlineRegular, IconTrashOutlineRegular, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
+import { Button, IconLoadingOutlineRegular, IconPlayOutlineRegular, IconTrashOutlineRegular, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { ModelAccessActions, ModelTest } from './types.ts'
 import { SavedModelOptions } from './ModelOptionsEditor.tsx'
 import type { NS } from './copy.ts'

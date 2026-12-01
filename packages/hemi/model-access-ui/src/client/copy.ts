@@ -1,7 +1,7 @@
 /** Localized strings for the independent Model Connections page. */
 export const NS = 'hemi-model-access'
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
     /** Labels supported by the model access controls, including isolated component consumers. */
     'hemi-model-access': keyof typeof en

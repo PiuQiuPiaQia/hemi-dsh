@@ -1,5 +1,5 @@
 /** Saved-connection creation remains below the native Workspace action. */
-import { IconGlobeOutlineRegular, MenuItemButton } from '@deepseek-ai/dsh-client-ui-primitives'
+import { IconGlobeOutlineRegular, MenuItemButton } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { AddServerProps } from './types.ts'
 
 /**

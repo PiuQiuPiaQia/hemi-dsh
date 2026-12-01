@@ -31,7 +31,7 @@ kind: "package-reference"
 
 连接绑定显式执行目标时，无 Agent 调用从已验证的远端工作区解析策略。每个变更操作都在 RPC 前以 `SANDBOX_UNSUPPORTED_POLICY` 拒绝非空 `additionalWritableRoots`，包括调用方提供和已批准重试的策略；部署默认 SSH 保留已配置授权。已接受策略在排队 RPC 编码前取得独立快照，之后调用方的修改不会改变授权。
 
-读取保留共享文件系统错误码。五个变更操作都会向辅助进程发送已解析的逐次调用策略；`patchText`、`deleteFile` 和 `moveFile` 使用 `fs.patch`、`fs.delete` 和 `fs.move`，防护和结果与本地提供方一致。传输丢失报告为 I/O 失败；变更可能已经提交，且不会自动重试。
+读取保留共享文件系统错误码。六个变更操作都会向辅助进程发送已解析的逐次调用策略；`patchText`、`deleteFile` 和 `moveFile` 使用 `fs.patch`、`fs.delete` 和 `fs.move`，防护和结果与本地提供方一致。`writeBytes` 把原始字节以 base64 发到 `fs.writeBytes`；单次写入最多 8 MiB，更大的写入在发送前即以 `FS_TOO_LARGE` 失败。传输丢失报告为 I/O 失败；变更可能已经提交，且不会自动重试。
 
 -----
 

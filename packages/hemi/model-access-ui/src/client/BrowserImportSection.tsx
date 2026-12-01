@@ -1,7 +1,7 @@
 /** Desktop New API sign-in, token creation and recovery in one retained dialog. */
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
-import { Button, Input, Modal } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
+import { Button, Input, Modal } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type {
   BrowserImportAction, BrowserImportInput, BrowserImportResponse, BrowserImportState, NewApiDesktopBridge,
 } from '@deepseek-ai/dsh-hemi-model-access/desktop-import'

@@ -1,8 +1,8 @@
 /** Catalog-only model picker over the shared Menu and Button primitives. */
 import { useState } from 'react'
-import { Button, IconChevronDownOutlineRegular, IconWarningOutlineRegular, Menu, type MenuEntry } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, IconChevronDownOutlineRegular, IconWarningOutlineRegular, Menu, type MenuEntry } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { ModelProviderGroup } from '@deepseek-ai/dsh-api-session-controller/types'
-import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
+import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { Route } from './types.ts'
 import type { NS } from './locales.ts'
 import css from './RoutingSection.module.css'

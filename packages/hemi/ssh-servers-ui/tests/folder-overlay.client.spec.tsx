@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { bindSnapshotSelector, contextMenuHook, makeTranslate } from '@deepseek-ai/dsh-client-test-runtime'
+import { bindSnapshotSelector, contextMenuHook, makeTranslate, responsiveHooks, themeHooks } from '@deepseek-ai/dsh-client-test-runtime'
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
-import type { GlobalStandardProps, ResourceProtocolMap } from '@deepseek-ai/dsh-client-ui-slots'
+import type { GlobalStandardProps, ResourceProtocolMap } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { ResourceSnapshot } from '@deepseek-ai/dsh-client-resources/client'
 import type { SshServer, SshServerId } from '@deepseek-ai/dsh-hemi-ssh-servers/types'
 import { brandString } from '@deepseek-ai/dsh-brand'
@@ -26,6 +26,7 @@ function bench(selected: SshServer = server) {
   const query = createSnapshotStore(1)
   let folders: Folders = { status: 'loading', value: undefined, failure: undefined }
   const standard: GlobalStandardProps = {
+    ...responsiveHooks(), ...themeHooks(),
     useSessions: unused, useSessionStatus: unused, useSessionRetainInfo: unused, useSessionAccess: () => true,
     useRemoteAccess: () => true, useWorkspaceAccess: () => true, usePanelInfo: unused,
     useContextMenu: contextMenuHook(), useWorkspaces: unused, useResource: (() => folders) as GlobalStandardProps['useResource'],
@@ -53,6 +54,7 @@ function editorBench() {
     status: 'loading', value: undefined, failure: undefined,
   }
   const props: ServerOverlayProps = {
+    ...responsiveHooks(), ...themeHooks(),
     useSessions: unused, useSessionStatus: unused, useSessionRetainInfo: unused, useSessionAccess: () => true,
     useRemoteAccess: () => true, useWorkspaceAccess: () => true, usePanelInfo: unused,
     useContextMenu: contextMenuHook(), useWorkspaces: unused,

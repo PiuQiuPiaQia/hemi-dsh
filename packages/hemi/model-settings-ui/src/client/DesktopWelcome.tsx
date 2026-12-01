@@ -1,7 +1,7 @@
 /** Provider-neutral, device-local introduction hosted by the settings coordinator. */
 import { useState } from 'react'
 import type { SettingsOnboardingOwnerProps } from '@deepseek-ai/dsh-client-ui-settings/client'
-import { Button, Modal } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, Modal } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { en } from './locales.ts'
 import css from './DesktopWelcome.module.css'
 

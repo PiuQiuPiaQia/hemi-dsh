@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { bindSnapshotSelector, contextMenuHook, makeTranslate } from '@deepseek-ai/dsh-client-test-runtime'
-import type { GlobalStandardProps } from '@deepseek-ai/dsh-client-ui-slots'
+import { bindSnapshotSelector, contextMenuHook, makeTranslate, responsiveHooks, themeHooks } from '@deepseek-ai/dsh-client-test-runtime'
+import type { GlobalStandardProps } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import { RemoteError } from '@deepseek-ai/dsh-typert-protocol'
 import type { SshAuthenticationChallenge, SshAuthenticationChallengeId } from '@deepseek-ai/dsh-hemi-ssh-servers/workspace-types'
@@ -19,6 +19,7 @@ const unused = (): never => { throw new Error('Unused framework hook') }
 function bench(value: SshAuthenticationChallenge = challenge) {
   const store = createEditorStore().create()
   const standard: GlobalStandardProps = {
+    ...responsiveHooks(), ...themeHooks(),
     useSessions: unused, useSessionStatus: unused, useSessionRetainInfo: unused, useSessionAccess: () => true,
     useRemoteAccess: () => true, useWorkspaceAccess: () => true, usePanelInfo: unused,
     useContextMenu: contextMenuHook(), useWorkspaces: unused,

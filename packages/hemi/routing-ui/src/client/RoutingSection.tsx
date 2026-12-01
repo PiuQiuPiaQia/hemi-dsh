@@ -1,6 +1,6 @@
 /** Shared route editor, rendered only inside the shell-owned configuration modal. */
-import { Button, IconWarningOutlineRegular, StateDot } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { InjectFace, PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
+import { Button, IconWarningOutlineRegular, StateDot } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { InjectFace, PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { RoutingEditorInjected, RoutingField, RoutingRole } from './types.ts'
 import type { NS, RoutingLocaleKey } from './locales.ts'
 import { RoutePicker } from './RoutePicker.tsx'

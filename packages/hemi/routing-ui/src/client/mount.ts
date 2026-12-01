@@ -25,7 +25,7 @@ import { HemiTurnUsage, type TurnUsageInjected } from './usage/UsagePanel.tsx'
 import { HemiSessionUsage, type SessionUsageInjected } from './usage/SessionUsage.tsx'
 import { loadConversationUsage } from './usage/conversation-usage.ts'
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
     /** Model routing controls and their shared configuration dialog. */
     'hemi-routing': RoutingLocaleKey

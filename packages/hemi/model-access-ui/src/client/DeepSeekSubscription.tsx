@@ -1,6 +1,6 @@
 /** Adapt the native account state and actions for the shared Hemi subscription card. */
 import { useCallback } from 'react'
-import type { FactoryLocalComponentPropsOf } from '@deepseek-ai/dsh-client-ui-slots'
+import type { FactoryLocalComponentPropsOf } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type {} from '@deepseek-ai/dsh-client-ui-settings-account/client'
 import type { SubscriptionBalance } from './SubscriptionCard.tsx'
 

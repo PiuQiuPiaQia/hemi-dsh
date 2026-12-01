@@ -1,7 +1,7 @@
 /** VVCode usage reads are scoped to one authorization and retain data only on safe refresh failures. */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { VvcodeUsage } from '@deepseek-ai/dsh-hemi-model-access/types'
-import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
+import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { NS } from './copy.ts'
 import type { SubscriptionCardProps, SubscriptionBalance } from './SubscriptionCard.tsx'
 

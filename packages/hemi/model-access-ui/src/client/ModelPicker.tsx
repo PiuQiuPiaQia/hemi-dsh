@@ -1,7 +1,7 @@
 /** Searchable model discovery dialog shared by subscriptions and API connections. */
 import { useEffect, useRef, useState } from 'react'
-import { Button, IconDownloadOutlineRegular, Input, Modal, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
+import { Button, IconDownloadOutlineRegular, Input, Modal, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { NS } from './copy.ts'
 import css from './page.module.css'
 import picker from './ModelPicker.module.css'

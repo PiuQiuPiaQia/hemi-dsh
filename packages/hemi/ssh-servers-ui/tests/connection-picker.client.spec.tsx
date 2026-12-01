@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
-import { bindSnapshotSelector, contextMenuHook, makeTranslate } from '@deepseek-ai/dsh-client-test-runtime'
-import { Menu } from '@deepseek-ai/dsh-client-ui-primitives'
+import { bindSnapshotSelector, contextMenuHook, makeTranslate, responsiveHooks, themeHooks } from '@deepseek-ai/dsh-client-test-runtime'
+import { Menu } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { ContextMenuTarget, MenuPoint } from '@deepseek-ai/dsh-client-ui-context-menu/client'
-import type { GlobalStandardProps } from '@deepseek-ai/dsh-client-ui-slots'
+import type { GlobalStandardProps } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { ResourceSnapshot } from '@deepseek-ai/dsh-client-resources/client'
 import type { SshServer, SshServerId } from '@deepseek-ai/dsh-hemi-ssh-servers/types'
 import type {} from '@deepseek-ai/dsh-hemi-ssh-servers/remote'
@@ -25,6 +25,7 @@ function bench(resource: ResourceSnapshot<readonly SshServer[]> = { status: 'liv
   const calls: string[] = []
   const openMenu = vi.fn<(target: ContextMenuTarget, point: MenuPoint) => void>()
   const standard: GlobalStandardProps = {
+    ...responsiveHooks(), ...themeHooks(),
     useSessions: unused, useSessionStatus: unused, useSessionRetainInfo: unused, useSessionAccess: () => true,
     useRemoteAccess: () => true, useWorkspaceAccess: () => true, usePanelInfo: unused,
     useContextMenu: contextMenuHook(openMenu), useWorkspaces: unused, useResource: useResource as GlobalStandardProps['useResource'],

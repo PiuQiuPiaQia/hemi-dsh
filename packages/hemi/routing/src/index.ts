@@ -126,8 +126,10 @@ export function apply(ctx: Context, config: Config): void {
   ctx.effect(() => ctx.systemPrompt.section({
     name: 'hemi:role-routing',
     order: ctx.systemPrompt.getSectionOrder('TOOL_SUBAGENT'),
-    text: ({ agent, scope, toolSet }) => {
-      const available = toolSet === undefined ? ctx.tools.get('subagent', scope) : toolSet.view(scope).get('subagent')
+    text: ({ agent, scope, toolStep }) => {
+      const entry = ctx.tools.get('subagent', scope)
+      const available = entry !== undefined && toolStep !== undefined && toolStep.agent === scope && !toolStep.declares(entry)
+        ? undefined : entry
       if (available === undefined || ctx.subagents.resolveMaxDepth() === 0) return ''
       const roles = 'Use the native `subagent` tool with `agent_preset` set to explorer, oracle, fixer, or designer for Hemi roles. '
         + 'For independent role tasks, issue the tool calls together. '

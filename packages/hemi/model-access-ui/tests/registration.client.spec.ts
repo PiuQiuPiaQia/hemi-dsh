@@ -1,7 +1,7 @@
 import { Context } from '@deepseek-ai/cordis'
 import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
 import { SlotRegistry } from '@deepseek-ai/dsh-client-ui-renderer/client'
-import type { PropsRenderSlots, RegisterFactoryOptions } from '@deepseek-ai/dsh-client-ui-slots'
+import type { PropsRenderSlots, RegisterFactoryOptions } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { expect, it, onTestFinished, vi } from 'vitest'
 import { RemoteError, type RemoteResult } from '@deepseek-ai/dsh-typert-protocol'
 import type { VvcodeDirectory, VvcodeUsage } from '@deepseek-ai/dsh-hemi-model-access/types'

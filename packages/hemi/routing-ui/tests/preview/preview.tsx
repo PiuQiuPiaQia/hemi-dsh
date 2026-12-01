@@ -1,7 +1,7 @@
 /** Real routing components with inert test data for theme and viewport review. */
 import { useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { ICON_SYMBOLS, MenuSurface } from '@deepseek-ai/dsh-client-ui-primitives'
+import { ICON_SYMBOLS, MenuSurface } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { RoutingDialog, type RoutingDialogProps } from '../../src/client/RoutingDialog.tsx'
 import { RoutingModeToggle, type RoutingModeProps } from '../../src/client/RoutingModeToggle.tsx'
 import { RoutingModelLabel, type RoutingLabelProps } from '../../src/client/RoutingModelLabel.tsx'

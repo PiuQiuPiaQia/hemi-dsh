@@ -4,14 +4,21 @@ import { dirname, join } from 'node:path'
 import { withFileLock, writeFileAtomic } from '@deepseek-ai/dsh-atomic-write'
 import { z } from 'zod'
 
+/** Current generation written on startup initialization, legacy migration, and explicit UI saves. */
+export const DESKTOP_SETTINGS_VERSION = '1' as const
+
 const preferencesSchema = z.object({
   allowTestAuthPopupWindow: z.boolean(),
   channel: z.enum(['nightly', 'stable']),
+  channelUnlocked: z.boolean(),
 })
+// Hemi fork: keep-awake preference lives in its own loose settings section so upstream updates
+// fields stay validated independently of the DesktopKeepAwake power assertion.
 const keepAwakeSchema = z.object({
   enabled: z.boolean(),
 })
 const documentSchema = z.looseObject({
+  version: z.literal(DESKTOP_SETTINGS_VERSION).optional(),
   updates: z.looseObject({}).optional(),
   keepAwake: z.looseObject({}).optional(),
 })
@@ -49,6 +56,8 @@ export type DesktopSettingsField<T> =
   | { kind: 'valid'; value: T }
   | { kind: 'invalid'; error: DesktopSettingsFileError }
 
+type DesktopSettingsFields = { [K in keyof DesktopUpdatePreferences]: DesktopSettingsField<DesktopUpdatePreferences[K]> }
+
 /** File state and independent section field results; a missing file is never implicitly created. */
 export type DesktopSettingsRead =
   | { kind: 'missing' }
@@ -57,7 +66,7 @@ export type DesktopSettingsRead =
     kind: 'ready'
     document: DesktopSettingsDocument
     fields: {
-      updates: { [K in keyof DesktopUpdatePreferences]: DesktopSettingsField<DesktopUpdatePreferences[K]> }
+      updates: DesktopSettingsFields
       keepAwake: { [K in keyof DesktopKeepAwakePreferences]: DesktopSettingsField<DesktopKeepAwakePreferences[K]> }
     }
   }
@@ -67,6 +76,19 @@ function field<T>(schema: z.ZodType<T>, value: unknown, name: DesktopSettingsFie
   const result = schema.safeParse(value)
   return result.success ? { kind: 'valid', value: result.data }
     : { kind: 'invalid', error: new DesktopSettingsFileError({ kind: 'invalid', reason: 'field', field: name }, path) }
+}
+
+function hasInvalidField(fields: DesktopSettingsFields): boolean {
+  return fields.allowTestAuthPopupWindow.kind === 'invalid'
+    || fields.channel.kind === 'invalid'
+    || fields.channelUnlocked.kind === 'invalid'
+}
+
+function migrateLegacyDocument(document: DesktopSettingsDocument): DesktopSettingsDocument {
+  if (document.updates === undefined) return { ...document, version: DESKTOP_SETTINGS_VERSION }
+  const { channelUnlocked: _legacyUnlocked, ...updates } = document.updates
+  const migratedUpdates = updates.channel === 'nightly' ? { ...updates, channel: 'stable' as const } : updates
+  return { ...document, version: DESKTOP_SETTINGS_VERSION, updates: migratedUpdates }
 }
 
 /**
@@ -127,6 +149,8 @@ export class DesktopSettingsFile {
         allowTestAuthPopupWindow: field(preferencesSchema.shape.allowTestAuthPopupWindow,
           document.updates?.allowTestAuthPopupWindow, 'allowTestAuthPopupWindow', this.path),
         channel: field(preferencesSchema.shape.channel, document.updates?.channel, 'channel', this.path),
+        channelUnlocked: field(preferencesSchema.shape.channelUnlocked,
+          document.updates?.channelUnlocked, 'channelUnlocked', this.path),
       },
       keepAwake: {
         enabled: field(keepAwakeSchema.shape.enabled, document.keepAwake?.enabled, 'enabled', this.path),
@@ -135,12 +159,18 @@ export class DesktopSettingsFile {
   }
 
   /**
-   * Explicit startup initialization; existing files, including invalid ones, are never replaced.
-   * @returns Current file state after exclusive creation if missing, or a structured failure.
+   * Explicit startup initialization: creates version 1 defaults when missing and migrates valid
+   * unversioned documents to version 1 by resetting legacy nightly preferences to stable.
+   * Invalid documents or files with invalid updates fields are never rewritten; keep-awake fields
+   * fail independently and never block migration.
+   * @returns Current file state after creation or migration, or a structured failure.
    */
   async initialize(): Promise<DesktopSettingsRead> {
     const current = await this.read()
-    if (current.kind !== 'missing') return current
+    if (current.kind === 'error') return current
+    if (current.kind === 'ready' && (current.document.version === DESKTOP_SETTINGS_VERSION || hasInvalidField(current.fields.updates))) {
+      return current
+    }
     try { return await this.mutate({ kind: 'initialize' }) } catch (error) {
       if (!(error instanceof DesktopSettingsFileError)) throw error
       return { kind: 'error', error }
@@ -181,24 +211,37 @@ export class DesktopSettingsFile {
       return await withFileLock(this.path, async () => {
         const current = await this.read()
         if (current.kind === 'error') throw current.error
-        if (request.kind === 'initialize' && current.kind !== 'missing') return current
-        const document = current.kind === 'ready' ? current.document : {}
-        const next = request.kind === 'initialize'
-          ? { ...document, updates: { ...document.updates, allowTestAuthPopupWindow: false } }
-          : request.section === 'updates'
-            ? { ...document, updates: { ...document.updates, ...request.updates } }
-            : { ...document, keepAwake: { ...document.keepAwake, ...request.updates } }
-        const raw = `${JSON.stringify(next, null, 2)}\n`
-        effect = 'unknown'
         if (request.kind === 'initialize') {
+          if (current.kind === 'ready') {
+            if (current.document.version === DESKTOP_SETTINGS_VERSION || hasInvalidField(current.fields.updates)) return current
+            const next = migrateLegacyDocument(current.document)
+            const raw = `${JSON.stringify(next, null, 2)}\n`
+            effect = 'unknown'
+            await writeFileAtomic(this.path, raw, { mode: 0o600 })
+            effect = 'written'
+            return this.inspect(next)
+          }
+          const next = { version: DESKTOP_SETTINGS_VERSION, updates: { allowTestAuthPopupWindow: false } }
+          const raw = `${JSON.stringify(next, null, 2)}\n`
+          effect = 'unknown'
           try { await writeFile(this.path, raw, { flag: 'wx', mode: 0o600 }) } catch (error) {
             if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error
             effect = 'unchanged'
             return this.read()
           }
-        } else {
-          await writeFileAtomic(this.path, raw, { mode: 0o600 })
+          effect = 'written'
+          return this.inspect(next)
         }
+        const document = current.kind === 'ready' ? current.document : {}
+        // Hemi fork: section-tagged saves keep the keepAwake section, and both sections stamp the
+        // same upstream settings version that unlock and feed headers read back on the next launch.
+        const section = request.section === 'updates'
+          ? { updates: { ...document.updates, ...request.updates } }
+          : { keepAwake: { ...document.keepAwake, ...request.updates } }
+        const next = { ...document, version: DESKTOP_SETTINGS_VERSION, ...section }
+        const raw = `${JSON.stringify(next, null, 2)}\n`
+        effect = 'unknown'
+        await writeFileAtomic(this.path, raw, { mode: 0o600 })
         effect = 'written'
         return this.inspect(next)
       })

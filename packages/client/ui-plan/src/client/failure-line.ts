@@ -1,7 +1,7 @@
 /** Localized plan-owned failures and the shared safe summary for everything else. */
 import type { RemoteFailure } from '@deepseek-ai/dsh-typert-protocol'
 import type { TranslateNS } from '@deepseek-ai/dsh-client-locale/client'
-import { userErrorMessage } from '@deepseek-ai/dsh-client-ui-primitives'
+import { userErrorMessage } from '@deepseek-ai/dsh-client-ui-primitives/client'
 
 /**
  * Explain a failed plan read in the current locale.

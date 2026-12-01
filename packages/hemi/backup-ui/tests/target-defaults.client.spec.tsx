@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
-import type { PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import type { PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { BackupStateView, BackupTarget } from '@deepseek-ai/dsh-hemi-backup/client'
 import { BackupSection, type BackupSectionInjected } from '../src/client/BackupSection.tsx'
 import type {} from '../src/client/index.ts'

@@ -1,7 +1,7 @@
 /** Presentation-only editor data and injected operation callbacks. */
 import type { SshServer, SshServerInput } from '@deepseek-ai/dsh-hemi-ssh-servers/types'
 import type { SshAuthenticationChallenge, SshAuthenticationChallengeId, SshRemoteDirectory } from '@deepseek-ai/dsh-hemi-ssh-servers/workspace-types'
-import type { HostObservable, InjectFace, PropsLocale, PropsRuntime, PropsStore } from '@deepseek-ai/dsh-client-ui-slots'
+import type { HostObservable, InjectFace, PropsLocale, PropsRuntime, PropsStore } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type {} from '@deepseek-ai/dsh-client-ui-layout/client'
 import type {} from '@deepseek-ai/dsh-client-ui-workspace/client'
 import type {} from '@deepseek-ai/dsh-client-resources/client'
@@ -83,7 +83,7 @@ export type AddServerProps = PropsRuntime<'sidebar.workspaces.add.actions'> & Sh
 /** Persistent root overlay; operation feedback survives the menu and sidebar drawer. */
 export type ServerOverlayProps = PropsRuntime<'shell.overlay'> & SharedProps & InjectFace<EditorInjected>
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface ResourceProtocolMap {
     /** Host-owned saved server references; there is no connection state. */
     'hemi-ssh-servers': readonly SshServer[]

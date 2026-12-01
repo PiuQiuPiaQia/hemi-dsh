@@ -1,7 +1,7 @@
 /** Explicit per-model capability editing for drafts and saved connections. */
 import { useState } from 'react'
-import { Button, IconSettingsOutlineRegular, Input, Modal, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
+import { Button, IconSettingsOutlineRegular, Input, Modal, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { ModelOptions, ModelOptionsView } from '@deepseek-ai/dsh-hemi-model-access/types'
 import type { ModelAccessActions } from './types.ts'
 import type { NS } from './copy.ts'

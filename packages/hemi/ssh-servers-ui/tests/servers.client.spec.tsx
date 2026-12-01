@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
-import { bindSnapshotSelector, contextMenuHook, makeTranslate } from '@deepseek-ai/dsh-client-test-runtime'
-import type { GlobalStandardProps } from '@deepseek-ai/dsh-client-ui-slots'
+import { bindSnapshotSelector, contextMenuHook, makeTranslate, responsiveHooks, themeHooks } from '@deepseek-ai/dsh-client-test-runtime'
+import type { GlobalStandardProps } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { ResourceSnapshot } from '@deepseek-ai/dsh-client-resources/client'
 import type { SshRemoteDirectory } from '@deepseek-ai/dsh-hemi-ssh-servers/workspace-types'
 import type { SshServer, SshServerId } from '@deepseek-ai/dsh-hemi-ssh-servers/types'
@@ -24,6 +24,7 @@ function bench(resource: ResourceSnapshot<readonly SshServer[]> = { status: 'liv
   let directory: ResourceSnapshot<SshRemoteDirectory> = { status: 'loading', value: undefined, failure: undefined }
   const useResource = vi.fn((address: string) => address.includes('hemi-ssh-editor-folders') ? directory : resource)
   const standard: GlobalStandardProps = {
+    ...responsiveHooks(), ...themeHooks(),
     useSessions: unused, useSessionStatus: unused, useSessionRetainInfo: unused, useSessionAccess: () => true,
     useRemoteAccess: () => true, useWorkspaceAccess: () => true, usePanelInfo: unused,
     useContextMenu: contextMenuHook(), useWorkspaces: unused, useResource: useResource as GlobalStandardProps['useResource'],

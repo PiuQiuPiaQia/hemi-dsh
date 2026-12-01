@@ -1,7 +1,7 @@
 /** Desktop keep-awake switch; persistence and the power-save assertion remain in Electron. */
 import { useState } from 'react'
-import { Switch } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import { Switch } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { DesktopKeepAwakeSource } from './desktop-keep-awake-source.ts'
 import css from './DesktopKeepAwakeRow.module.css'
 

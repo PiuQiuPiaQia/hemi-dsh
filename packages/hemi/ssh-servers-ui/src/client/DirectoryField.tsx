@@ -1,6 +1,6 @@
 /** Remote folder selection inside the connection editor; transport values remain in the resource model. */
 import { useState } from 'react'
-import { Button, Input } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, Input } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { SshServerInput } from '@deepseek-ai/dsh-hemi-ssh-servers/types'
 import type { ServerOverlayProps } from './types.ts'
 import { directoryHistoryKey, EMPTY_DIRECTORY_HISTORY, endpointLabel, invalidFields, serverInput } from './draft.ts'

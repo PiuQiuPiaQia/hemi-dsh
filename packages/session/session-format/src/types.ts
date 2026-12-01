@@ -20,7 +20,7 @@ export interface SessionFormatHeader extends SessionFormatJsonObject {
   readonly cwd?: string
   readonly parentSession?: string
   readonly isSeeded: boolean
-  readonly origin?: 'subagent'
+  readonly origin?: 'subagent' | 'side'
   readonly delegationDepth: number
   readonly agentPreset?: string
   /** Explicit environment reference when the selected generation supports non-Host execution. */

@@ -1,8 +1,8 @@
 /** Editor-owned catalog loading and revision-fenced, single-field route writes. */
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import type { ModelCatalog } from '@deepseek-ai/dsh-api-session-controller/types'
-import { userErrorMessage } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
+import { userErrorMessage } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { ConfigForm } from '@deepseek-ai/dsh-client-ui-settings/client'
 import type { ConfiguredRoleRoutes, LegacyRoleFor } from '@deepseek-ai/dsh-hemi-routing/client'
 import type {

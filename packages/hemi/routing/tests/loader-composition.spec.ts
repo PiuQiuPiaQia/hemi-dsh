@@ -17,6 +17,7 @@ import * as JsonlSessionPersistence from '@deepseek-ai/dsh-session-persistence-j
 import SubagentService from '@deepseek-ai/dsh-subagent'
 import * as SubagentSpawn from '@deepseek-ai/dsh-subagent-spawn-in-process'
 import * as ToolSubagent from '@deepseek-ai/dsh-tool-subagent'
+import { ToolStep } from '@deepseek-ai/dsh-tools/pipeline'
 import { mountNativeRoles } from './native-roles.ts'
 import * as routingPreset from '../src/index.ts'
 import routingSettings from '../src/settings.ts'
@@ -136,15 +137,8 @@ describe('real Loader composition', () => {
   it('unloads both entries reversibly', async () => {
     const { ctx } = await loadFixture()
     const handle = await ctx.agents.create({ sessionId: SessionId('lead'), agentOptions: { provider: 'mock', model: 'mock' } })
-    const signal = new AbortController().signal
-    const visibleTools = async (): Promise<string[]> => {
-      const toolSet = await ctx.tools.resolve({
-        agent: handle.agent,
-        modelSelection: { provider: 'mock', model: 'mock' },
-        signal,
-      })
-      return [...toolSet.view(handle.agent).keys()].sort()
-    }
+    const visibleTools = async (): Promise<string[]> =>
+      ToolStep.capture(ctx.tools, handle.agent).declarations.map(definition => definition.name).sort()
     expect(await visibleTools()).toContain('subagent')
     expect(await visibleTools()).not.toContain('hemi_delegate')
 

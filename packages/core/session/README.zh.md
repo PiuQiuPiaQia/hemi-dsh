@@ -31,7 +31,7 @@ kind: "package-reference"
 
 `SessionId` 是包根入口与 `/types` 导出的类型。使用 `dsh-brand` 的 `brandString<SessionId>(value)` 为已准入的字符串添加品牌；品牌转换不校验或生成 id。
 
-`ctx.sessions.create()` 构建绑定到调用方 fiber 的实时会话；`get(id)` 与 `list()` 查找会话，`fork()` 从实时会话的精确前缀创建独立会话。它复制历史、`cwd`、`executionTarget`、`isSeeded` 和继承事件数，不记录来源关系。`parentSession` 记录子代理的直接创建者；历史普通 fork 可能仍在此字段保留来源，因此分类使用 `origin`。
+`ctx.sessions.create()` 构建绑定到调用方 fiber 的实时会话；`get(id)` 与 `list()` 查找会话，`fork()` 从实时会话的精确前缀创建独立会话。它复制历史、`cwd`、`executionTarget`、`isSeeded` 和继承事件数，不记录来源关系。`parentSession` 记录子代理的直接创建者和侧边对话的源会话；历史普通 fork 可能仍在此字段保留来源，因此分类使用 `origin`：`subagent` 表示子代理，`side` 表示侧边对话，缺失表示普通 Session。
 
 `SessionStore` 同时拥有共享执行 provider 注册表。通过 `ctx.sessions.registerExecutionProvider()` 注册，通过 `ctx.sessions.acquireExecution(target, signal)` 获取环境，无需创建 Agent；Agent 注册器委托同一所有者。注册撤销会中止并等待租约。目录与 Agent 消费者先等待依赖作用域和 I/O 结束，再关闭租约；显式目标不会回退到部署默认环境。
 

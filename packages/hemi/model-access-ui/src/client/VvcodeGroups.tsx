@@ -1,8 +1,8 @@
 /** VVCode directory reads are read-only; staged model selections prepare connections only on save. */
 import { useEffect, useId, useRef, useState } from 'react'
-import { Button, Input, Modal } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, Input, Modal } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { VvcodeDirectory, VvcodeGroupView, VvcodeModelSelection } from '@deepseek-ai/dsh-hemi-model-access/types'
-import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
+import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { ModelConnectionTest } from './ModelConnectionTest.tsx'
 import type { ModelAccessActions, ModelTest } from './types.ts'
 import type { NS } from './copy.ts'

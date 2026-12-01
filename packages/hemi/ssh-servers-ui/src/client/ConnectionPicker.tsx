@@ -1,8 +1,8 @@
 /** Saved SSH connections in the workspace picker, separate from actual folder workspaces. */
 import {
   IconGlobeOutlineRegular, MenuGroup, MenuItemButton,
-} from '@deepseek-ai/dsh-client-ui-primitives'
-import type { InjectFace, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+} from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { InjectFace, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { SshServer } from '@deepseek-ai/dsh-hemi-ssh-servers/types'
 import type {} from '@deepseek-ai/dsh-hemi-ssh-servers/remote'
 import type { ContextMenuTargetMap } from '@deepseek-ai/dsh-client-ui-context-menu/client'

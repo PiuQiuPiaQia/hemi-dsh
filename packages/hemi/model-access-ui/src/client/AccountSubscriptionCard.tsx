@@ -1,6 +1,6 @@
 /** Native account model discovery feeding the common subscription card. */
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { FactoryComponentPropsOf } from '@deepseek-ai/dsh-client-ui-slots'
+import type { FactoryComponentPropsOf } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { SubscriptionCard } from './SubscriptionCard.tsx'
 import type { SubscriptionBalance } from './SubscriptionCard.tsx'
 

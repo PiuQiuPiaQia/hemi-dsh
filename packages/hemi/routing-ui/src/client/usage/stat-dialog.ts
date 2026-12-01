@@ -1,7 +1,7 @@
 /** Trigger-anchored usage details. */
 
 import { useEffect, useId, useRef, useState, type CSSProperties, type MutableRefObject } from 'react'
-import { useDismissOnOutsidePointer } from '@deepseek-ai/dsh-client-ui-primitives'
+import { useDismissOnOutsidePointer } from '@deepseek-ai/dsh-client-ui-primitives/client'
 
 /** Open state, refs, and the unique CSS anchor for one stat dialog. */
 export interface StatDialogSeat {

@@ -12,6 +12,12 @@
       "path": "../../packages/hemi/model-access"
     },
     {
+      "path": "../desktop-host"
+    },
+    {
+      "path": "../../packages/shared-texture/shared-texture/tsconfig.host.json"
+    },
+    {
       "path": "../../packages/boot/app-boot"
     },
     {
@@ -52,6 +58,9 @@
     },
     {
       "path": "../../packages/hemi/customizations"
+    },
+    {
+      "path": "../../packages/util/values"
     }
   ],
   "exclude": [

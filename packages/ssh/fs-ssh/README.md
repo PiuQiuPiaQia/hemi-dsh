@@ -31,7 +31,7 @@ Mount this provider with [`dsh-ssh`](../ssh/README.md) and `sandboxPolicy`; use 
 
 A connection bound to an explicit execution target resolves agentless policy from its verified remote workspace. Each mutation rejects nonempty `additionalWritableRoots` with `SANDBOX_UNSUPPORTED_POLICY` before RPC, including caller-supplied and approved-retry policies; deployment-default SSH retains its configured grants. The admitted policy is detached before queued RPC encoding, so later caller mutations cannot change the grant.
 
-Reads preserve the shared filesystem error codes. All five mutations send the resolved per-call policy to the helper; `patchText`, `deleteFile`, and `moveFile` use `fs.patch`, `fs.delete`, and `fs.move`, with guards and results matching the local provider. Lost transport reports an I/O failure; a mutation may already have committed and is not retried automatically.
+Reads preserve the shared filesystem error codes. All six mutations send the resolved per-call policy to the helper; `patchText`, `deleteFile`, and `moveFile` use `fs.patch`, `fs.delete`, and `fs.move`, with guards and results matching the local provider. `writeBytes` sends the exact bytes as base64 to `fs.writeBytes`; one write accepts at most 8 MiB, and a larger one fails with `FS_TOO_LARGE` before anything is sent. Lost transport reports an I/O failure; a mutation may already have committed and is not retried automatically.
 
 -----
 

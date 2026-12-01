@@ -1,7 +1,7 @@
 /** V4 framing with native tool-role admission and released physical rows. */
 
 import { SessionFormatError, isSessionFormatJsonObject } from '@deepseek-ai/dsh-session-format'
-import type { SessionFormatCodec, SessionFormatCurrentEncoder, SessionFormatEvent } from '@deepseek-ai/dsh-session-format'
+import type { SessionFormatCodec, SessionFormatCurrentEncoder, SessionFormatHeader, SessionFormatEvent } from '@deepseek-ai/dsh-session-format'
 import { releasedV2SessionFormatCodec } from '@deepseek-ai/dsh-session-format-v2-to-v3'
 import { assertV4SourceRowAdmission } from './message-sources.ts'
 import { assertV4RetiredSyntax } from './retired-syntax.ts'
@@ -11,15 +11,38 @@ import { assertV4ForkResult } from './fork-result.ts'
 import { assertV4ToolResultMessage } from './tool-role.ts'
 import { assertReleasedV4Header } from './validation.ts'
 
-function physicalV2(value: unknown) {
+/** V4-only header fields the frozen V2 header codec cannot represent, restored on the codec's result. */
+type V4OnlyHeaderFields = {
+  readonly origin?: 'side'
+  readonly executionTarget?: NonNullable<SessionFormatHeader['executionTarget']>
+}
+
+/**
+ * Split the V4-only `side` origin and `executionTarget` from a validated header, because the frozen
+ * V2 header codec admits only `subagent` and no execution reference.
+ * @param header - validated V4 header object.
+ * @returns the header for the V2 codec and the V4-only fields to restore on its result.
+ */
+// Hemi fork: extend current V4 metadata without teaching historical V2 readers a new execution meaning.
+function splitV4OnlyFields(header: SessionFormatHeader): readonly [SessionFormatHeader, V4OnlyHeaderFields] {
+  const { origin, executionTarget, ...rest } = header
+  return [
+    { ...rest, ...(origin === 'side' || origin === undefined ? {} : { origin }) },
+    {
+      ...(origin === 'side' ? { origin } : {}),
+      ...(executionTarget === undefined ? {} : { executionTarget }),
+    },
+  ]
+}
+
+function physicalV2(value: unknown): readonly [SessionFormatHeader, V4OnlyHeaderFields] {
   if (!isSessionFormatJsonObject(value) || value['version'] !== 4 || value['type'] !== 'session') {
     throw new SessionFormatError('expected format v4 physical header')
   }
   const { type: _type, ...header } = value
   assertReleasedV4Header(header)
-  // Hemi fork: extend current V4 metadata without teaching historical V2 readers a new execution meaning.
-  const { executionTarget, ...legacy } = header
-  return { physical: { ...legacy, type: 'session', version: 2 }, executionTarget }
+  const [v2, v4Only] = splitV4OnlyFields(header)
+  return [{ ...v2, type: 'session', version: 2 }, v4Only]
 }
 
 /**
@@ -29,16 +52,15 @@ function physicalV2(value: unknown) {
 export const releasedV4SessionFormatCodec = Object.freeze({
   version: 4,
   decodeHeader(value: unknown) {
-    const { physical, executionTarget } = physicalV2(value)
-    return { ...releasedV2SessionFormatCodec.decodeHeader(physical), version: 4,
-      ...(executionTarget === undefined ? {} : { executionTarget }) }
+    const [header, v4Only] = physicalV2(value)
+    return { ...releasedV2SessionFormatCodec.decodeHeader(header), ...v4Only, version: 4 }
   },
   createDecoder(value, recovery) {
-    const { physical, executionTarget } = physicalV2(value)
-    const decoder = releasedV2SessionFormatCodec.createDecoder(physical, recovery)
+    const [header, v4Only] = physicalV2(value)
+    const decoder = releasedV2SessionFormatCodec.createDecoder(header, recovery)
     return {
       ...decoder,
-      header: { ...decoder.header, version: 4, ...(executionTarget === undefined ? {} : { executionTarget }) },
+      header: { ...decoder.header, ...v4Only, version: 4 },
       decodeRow(row, context) {
         assertV4RowAdmission(row)
         decoder.decodeRow(row, {
@@ -50,9 +72,9 @@ export const releasedV4SessionFormatCodec = Object.freeze({
   },
   encodeHeader(header, inheritedEventCount) {
     assertReleasedV4Header(header)
-    const { executionTarget, ...legacy } = header
-    return { ...releasedV2SessionFormatCodec.encodeHeader({ ...legacy, version: 2 }, inheritedEventCount), version: 4,
-      ...(executionTarget === undefined ? {} : { executionTarget }) }
+    const [v2, v4Only] = splitV4OnlyFields(header)
+    const physical = releasedV2SessionFormatCodec.encodeHeader({ ...v2, version: 2 }, inheritedEventCount)
+    return { ...physical, ...v4Only, version: 4 }
   },
   encodeEvent(event: SessionFormatEvent) {
     if (event.type === 'developer/message' && event['ignorable'] === true) {

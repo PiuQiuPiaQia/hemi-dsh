@@ -9,7 +9,7 @@ English | [中文](2026-11-09-session-execution-target.zh.md)
 
 ## Summary
 
-Records an optional immutable execution target in Session metadata, independently of the cwd and Agent preset.
+Records an optional immutable execution target in Session metadata, independently of the cwd, the Agent preset, and the side-conversation origin.
 
 ## Table of Contents
 
@@ -27,24 +27,24 @@ id: 2026-11-09-session-execution-target
 baseline: false
 changes:
   - root: "JsonlHeaderLine"
-    previous: "2026-09-11-initial"
-    after: "1fe1256ec59a2231aa92888824a2c61c8554c1a55b5b8fb709428a62daf6f5b8"
+    previous: "2026-11-20-side-session-origin"
+    after: "498e633732a133ee968fb5ac412b23f2d0d1f89a0d4aa002c2605133352bb001"
     decision: same-version
   - root: "SessionHeader"
-    previous: "2026-09-16-session-format-v4"
-    after: "eeb6349d6cbab77802fc238c14bdf63c0d9f00844826f3caa96f6eb25fd2d744"
+    previous: "2026-11-20-side-session-origin"
+    after: "ca5f9b7716c50e832507c96f95eaad449bda87587fb788e830c1e0569adf6e6b"
     decision: same-version
 ```
 
 <a id="compatibility"></a>
 ## Compatibility
 
-Existing headers without executionTarget retain the deployment's default execution behavior. Current readers preserve the provider and target id through JSONL encoding, header-only queries, cold reads and forks. Earlier V4 logical and physical header readers reject the additional field, so V4 remains safe without an additional event or a format bump. The runtime refuses unavailable explicit targets before fresh writer publication or semantic crash repair; it never drops the reference to run locally. Accepted historical schemas and format checkpoints are unchanged.
+Existing headers without executionTarget retain the deployment's default execution behavior. The transition applies to headers that may already carry origin "side" (2026-11-20-side-session-origin); the two optional fields are admitted independently and neither implies the other. Current readers preserve the provider and target id through JSONL encoding, header-only queries, cold reads and forks. Earlier V4 logical and physical header readers reject the additional field, so V4 remains safe without an additional event or a format bump. The runtime refuses unavailable explicit targets before fresh writer publication or semantic crash repair; it never drops the reference to run locally. Accepted historical schemas and format checkpoints are unchanged.
 
 <a id="verification"></a>
 ## Verification
 
-117 focused Session, V4 codec and JSONL tests passed, plus 53 Agent create/resume tests. A plain-Node process using the real pre-change built JSONL reader rejected both a complete targeted artifact and a header-only targeted artifact; all artifact bytes remained unchanged, and an untargeted local artifact opened and read successfully. Both plaintext and Zstandard cold-read tests retain the reference. Invalid targets with recoverable torn tails refuse read/write-open without changing bytes; corresponding valid-target controls remain readable.
+After the 2026-12-01 merge of dsh-v0.2.3-alpha.3: pnpm exec vitest run packages/session/session-format-v3-to-v4/tests/codec.spec.ts packages/session/session-persistence-jsonl/tests packages/core/session/tests/session.spec.ts packages/core/agent-loop/tests/resume.spec.ts packages/session/session-format-catalog: 32 files, 1005 tests passed, 1 skipped. The merged V4 codec splits the side origin and executionTarget from one validated header before the frozen V2 header codec, and restores both on its result. Reader direction: git show dsh-v0.2.3-alpha.3:packages/session/session-format-v3-to-v4/src/validation.ts admits only the required keys plus cwd, parentSession, origin and agentPreset, so that released reader rejects a header carrying executionTarget as malformed before any event is read. The original negative control remains recorded: a plain-Node process using the pre-change built JSONL reader rejected complete and header-only targeted artifacts without changing bytes while an untargeted local artifact opened and read.
 
 <a id="dev-note"></a>
 ## Dev Note

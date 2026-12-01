@@ -1,6 +1,6 @@
 /** Lightweight Models-page entry into the same routing configuration editor. */
-import { Button, IconSettingsOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import { Button, IconSettingsOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type {} from '@deepseek-ai/dsh-client-ui-settings-models/client'
 import type { NS } from './locales.ts'
 import css from './RoutingSection.module.css'

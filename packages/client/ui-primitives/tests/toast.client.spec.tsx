@@ -4,9 +4,9 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render } from '@testing-library/react'
-import { Toast } from '../src/Toast.tsx'
+import { Toast } from '../src/client/Toast.tsx'
 
-const toastCss = readFileSync(join(process.cwd(), 'packages/client/ui-primitives/src/Toast.module.css'), 'utf8')
+const toastCss = readFileSync(join(process.cwd(), 'packages/client/ui-primitives/src/client/Toast.module.css'), 'utf8')
 
 afterEach(cleanup)
 

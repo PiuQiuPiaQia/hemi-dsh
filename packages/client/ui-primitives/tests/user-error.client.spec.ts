@@ -1,6 +1,6 @@
 /** Safe operation summaries preserve diagnostics without rendering them. */
 import { expect, it } from 'vitest'
-import { UserFacingError, userErrorMessage, type UserErrorKey } from '../src/user-error.ts'
+import { UserFacingError, userErrorMessage, type UserErrorKey } from '../src/client/user-error.ts'
 
 const t = (key: UserErrorKey): string => key
 const diagnostic = '<d:error>PUT /private/key.txt HTTP 403 token=secret</d:error>\nprivate stack'
