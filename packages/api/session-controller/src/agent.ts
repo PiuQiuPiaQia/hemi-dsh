@@ -353,7 +353,7 @@ export class ApiSessionAgentController {
       throw new ApiSessionSubagentOwnership(sessionId)
     }
     if (live !== undefined) {
-      if (!await this.namesDirectory(live.session.header.cwd, request.cwd)) {
+      if (!await this.namesDirectory(live.session.header.cwd, request.cwd, request.executionTarget)) {
         throw new ApiSessionCwdConflict(live.id, request.cwd, live.session.header.cwd)
       }
       this.assertPlacement(live.id, live.session.header, request)
@@ -373,7 +373,7 @@ export class ApiSessionAgentController {
       if (hasApiSessionSubagentOwner({ header: observed.header })) {
         throw new ApiSessionSubagentOwnership(sessionId)
       }
-      if (!await this.namesDirectory(observed.header.cwd, request.cwd)) {
+      if (!await this.namesDirectory(observed.header.cwd, request.cwd, request.executionTarget)) {
         throw new ApiSessionCwdConflict(sessionId, request.cwd, observed.header.cwd)
       }
       this.assertPlacement(sessionId, observed.header, request)
@@ -466,19 +466,34 @@ export class ApiSessionAgentController {
   private async createAgent(
     sessionId: SessionId, cwd: string, composition: ApiSessionComposition, executionTarget?: SessionExecutionTarget,
   ): Promise<Agent> {
-    // Hemi fork: an explicit execution target must never create its project directory on the Host.
+    // Hemi fork: only a Host Session creates and resolves its project directory through the Host filesystem.
     if (executionTarget === undefined) {
       try {
         await mkdir(cwd, { recursive: true })
       } catch (error: unknown) {
         throw new Error(`failed to ensure project directory "${cwd}": ${String(error)}`, { cause: error })
       }
+      return this.create(sessionId, await this.canonical(cwd), composition)
     }
+    // Hemi fork: a targeted Session records the spelling its execution filesystem resolves, because the Host may resolve
+    // the same spelling to another directory. The lease stays open until the Agent's own acquisition inside `create`
+    // returns: an execution instance closes when its last lease is released.
+    const lease = await this.ctx.sessions.acquireExecution(executionTarget, new AbortController().signal)
+    try {
+      const fs = lease.bind(this.ctx).get('fs')
+      if (fs === undefined) throw new ExecutionTargetUnavailableError(executionTarget, 'provider-unavailable')
+      return await this.create(sessionId, fs.processPath(await fs.resolve(cwd, { signal: lease.signal })), composition, executionTarget)
+    } finally { await lease.close() }
+  }
+
+  private async create(
+    sessionId: SessionId, cwd: string, composition: ApiSessionComposition, executionTarget?: SessionExecutionTarget,
+  ): Promise<Agent> {
     return (await this.ctx.agents.create({
       sessionId,
       agentOptions: this.agentOptions(),
       meta: {
-        cwd: await this.canonical(cwd),
+        cwd,
         ...executionTarget === undefined ? {} : { executionTarget },
         ...(composition.agentPreset === undefined ? {} : { agentPreset: composition.agentPreset }),
       },
@@ -486,7 +501,7 @@ export class ApiSessionAgentController {
     })).agent
   }
 
-  /** The canonical spelling of a project directory, which new headers record; see SessionHeader.cwd. */
+  /** The canonical spelling of a Host project directory, which new Host Session headers record; see SessionHeader.cwd. */
   private async canonical(cwd: string): Promise<string> {
     const fs = this.ctx.get('fs')
     return fs === undefined ? cwd : fs.processPath(await fs.resolve(cwd))
@@ -494,9 +509,14 @@ export class ApiSessionAgentController {
 
   /**
    * Whether a request names the directory a Session header records: by the recorded spelling, or by a
-   * spelling such as a symlink whose canonical form the header records.
+   * spelling such as a symlink whose canonical form the header records. A targeted Session is named by the recorded
+   * spelling only, because only its execution filesystem could canonicalize another spelling.
    */
-  private async namesDirectory(recorded: string | undefined, requested: string): Promise<boolean> {
+  private async namesDirectory(
+    recorded: string | undefined, requested: string, executionTarget: SessionExecutionTarget | undefined,
+  ): Promise<boolean> {
+    // Hemi fork: only the Host filesystem could canonicalize a different spelling, which is wrong for a targeted Session.
+    if (executionTarget !== undefined) return recorded === requested
     return recorded === requested || (recorded !== undefined && recorded === await this.canonical(requested))
   }
 

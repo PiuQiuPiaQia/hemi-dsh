@@ -53,9 +53,9 @@ Host 仅在配置的工作时间片耗尽时，于完整条目之间让出事件
 
 Client 列表行和驻留 Session 使用当前 `sessionListMetadata` 投影纠正过期的空白会话提示；最近活动时间取摘要时间戳与投影中最后一次用户提示词时间的较晚值。当 SessionManager 在列表行到达前创建实例时，会使用已保留的该 Session 元数据对账空白状态。因此，即使旧列表响应仍将已有对话标为空白，新会话操作也不会复用已经打开过的对话。
 
-指明其他目录或执行环境中的 Session 返回 `session/conflict`，指明由 subagent 路由拥有的 Session 返回 `session/agent-busy`；这两项检查先于 preset 解析。记录目录的符号链接写法指向同一目录。指明同一标识的创建请求按到达顺序执行，preset 解析也包含在内，每个响应报告其自身请求完成时该 Session 运行的 preset。`session.list` 根据缓存元数据列出持久化空白会话，不打开冷日志正文。
+指明其他目录或执行环境中的 Session 返回 `session/conflict`，指明由 subagent 路由拥有的 Session 返回 `session/agent-busy`；这两项检查先于 preset 解析。没有执行目标时，记录目录的符号链接写法指向同一目录。指明同一标识的创建请求按到达顺序执行，preset 解析也包含在内，每个响应报告其自身请求完成时该 Session 运行的 preset。`session.list` 根据缓存元数据列出持久化空白会话，不打开冷日志正文。
 
-从 Workspace 创建时，将其不可变 `executionTarget` 复制进 Session 元数据。显式目标创建绝不调用 Host 原生目录创建；必须先成功获取执行环境，再打开 Session writer。缺失目标不会变成采用部署默认环境的 Session。
+从 Workspace 创建时，将其不可变 `executionTarget` 复制进 Session 元数据，并按该执行环境的文件系统解析结果记录目录。Host 文件系统绝不解析或创建带目标 Session 的目录，因此与远端写法相同的 Host 符号链接（例如 macOS 的 `/home`）无法把它改指到别处。必须先成功获取执行环境，再打开 Session writer；缺失目标不会变成采用部署默认环境的 Session。
 
 来自 Session 的媒体 URL 与原生打开／显示请求携带 `sessionId`。live 或持久化 header 选择对应文件系统，无需激活 Agent；媒体缓存 URL 保留该身份。原生交接要求所选文件系统提供已验证的 Host 映射；SSH 路径没有映射时，在本机 opener 运行前拒绝。仅带路径的请求明确指向 Host 资源。
 

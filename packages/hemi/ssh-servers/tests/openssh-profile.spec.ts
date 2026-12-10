@@ -17,6 +17,7 @@ import type { WorkspaceFileScope } from '@deepseek-ai/dsh-api-workspace-files'
 import { resolveRgPath } from '@deepseek-ai/dsh-tool-fs-search/src/search-core.ts'
 import type {} from '@deepseek-ai/dsh-hemi-ssh-servers'
 import type {} from '@deepseek-ai/dsh-hemi-ssh-servers/workspaces'
+import { FsTargetKey } from '@deepseek-ai/dsh-fs'
 import type { SessionExecutionTarget } from '@deepseek-ai/dsh-session'
 import type { SshRuntimeDeployment } from '../src/workspace-types.ts'
 import { afterEach, expect, it, vi } from 'vitest'
@@ -28,7 +29,39 @@ const overlay = fileURLToPath(new URL('./support/openssh-profile.patch.yml', imp
 const helper = fileURLToPath(new URL('../../../ssh/ssh/lib/helper.js', import.meta.url))
 const bootstrap = fileURLToPath(new URL('../../../ptc-runtime/ptc-runtime-node/lib/process.js', import.meta.url))
 
+/** One fixture server, whose home, port and keys belong to a single test. */
+type Fixture = Awaited<ReturnType<typeof createOpenSshFixture>>
+
+/** A saved loopback connection, a cancellation owner, and the revision its folder operations re-check. */
+type SavedServer = {
+  readonly server: Awaited<ReturnType<NonNullable<Context['hemiSshServers']>['create']>>
+  readonly signal: AbortSignal
+  readonly revision: { readonly serverRevision: string; readonly runtimeRevision: string }
+}
+
 afterEach(() => { vi.unstubAllEnvs() })
+
+/** Isolated Harness home, agent home and PATH for one profile boot. */
+function stubProfileEnvironment(ssh: Fixture): void {
+  vi.stubEnv('DSH_HOME', join(ssh.root, 'harness-home'))
+  vi.stubEnv('DSH_AGENTS_HOME', join(ssh.root, 'agents-home'))
+  vi.stubEnv('DSH_TELEMETRY_DISABLED', '1')
+  vi.stubEnv('PATH', `${ssh.bin}:${process.env.PATH ?? '/usr/bin:/bin'}`)
+}
+
+/** Save the fixture endpoint with the built helper as its explicit deployment. */
+async function saveServer(ctx: Context, ssh: Fixture): Promise<SavedServer> {
+  const server = await ctx.get('hemiSshServers')!.create({ name: 'Loopback', host: ssh.host, port: ssh.port,
+    username: ssh.username, identityFile: ssh.identityFile }, new AbortController().signal)
+  const deployment: SshRuntimeDeployment = {
+    helper, helperHash: createHash('sha256').update(await readFile(helper)).digest('hex'),
+    launch: { kind: 'node-script', node: process.env.DSH_SSH_TEST_NODE ?? process.execPath, bootstrapPath: bootstrap,
+      bootstrapHash: createHash('sha256').update(await readFile(bootstrap)).digest('hex') },
+  }
+  const signal = new AbortController().signal
+  const runtime = await ctx.get('hemiSshWorkspaces')!.configureRuntime(server.id, undefined, deployment, signal)
+  return { server, signal, revision: { serverRevision: server.revision, runtimeRevision: runtime.revision } }
+}
 
 async function bootProfile(): Promise<Context> {
   return bootProductionProfile({
@@ -96,6 +129,47 @@ async function exercise(agent: Agent, cwd: string, expected: string): Promise<vo
 
 // The fixture requires a POSIX OpenSSH server and disables port and socket forwarding.
 it.skipIf(process.platform === 'win32' || !existsSync('/usr/sbin/sshd'))(
+  'records the remote directory of a Workspace whose spelling the Host filesystem resolves elsewhere',
+  async () => {
+    const ssh = await createOpenSshFixture()
+    let ctx: Context | undefined
+    try {
+      const project = join(ssh.root, 'home')
+      await mkdir(project)
+      await writeFile(join(project, 'identity.txt'), 'remote-project')
+      // The fixture operator explicitly installs its available native rg on the remote PATH.
+      await symlink(await resolveRgPath(), join(ssh.bin, 'rg'))
+      stubProfileEnvironment(ssh)
+      ctx = await bootProfile()
+      const { server, signal, revision } = await saveServer(ctx, ssh)
+      const selected = await ctx.get('hemiSshWorkspaces')!.prepareFolder(server.id, project, revision, signal)
+      const workspace = (await ctx.get('workspaceController')!.create(selected)).workspace
+      // The fixture server shares the Host filesystem, so only the Host's answer for the project spelling is replaced:
+      // macOS answers `/home` with `/System/Volumes/Data/home`, which no Linux server has.
+      const hostFiles = ctx.get('fs')!
+      const resolve = hostFiles.resolve.bind(hostFiles)
+      const hostResolve = vi.spyOn(hostFiles, 'resolve').mockImplementation((path, options) => path === project
+        ? Promise.resolve({ targetKey: FsTargetKey(join(ssh.root, 'System', 'Volumes', 'Data', 'home')), displayPath: path })
+        : resolve(path, options))
+      const created = await ctx.get('sessionController')!.create({ workspaceId: workspace.workspaceId })
+      const agent = ctx.get('agents')!.get(created.sessionId)!
+      expect(agent.session.header.cwd).toBe(project)
+      expect(ctx.get('workspaceRegistry')!.get(workspace.workspaceId)!.sessionIds).toContain(created.sessionId)
+      const files = agent.ctx.get('fs')!
+      expect(await files.readText(await files.resolve('identity.txt'))).toBe('remote-project')
+      expect(hostResolve.mock.calls.map(call => call[0])).not.toContain(project)
+    } catch (error: unknown) {
+      throw new Error(`Real OpenSSH profile acceptance failed. sshd diagnostics:\n${ssh.diagnostics()}`, { cause: error })
+    } finally {
+      try { await ctx?.fiber.dispose() } finally { await ssh.close() }
+    }
+  },
+  // One full source-profile Loader lifecycle and real helper teardown share this integration budget.
+  120_000,
+)
+
+// The fixture requires a POSIX OpenSSH server and disables port and socket forwarding.
+it.skipIf(process.platform === 'win32' || !existsSync('/usr/sbin/sshd'))(
   'opens two saved SSH directory Workspaces and cold-resumes their actual execution target through a shipped profile',
   async () => {
     const ssh = await createOpenSshFixture()
@@ -110,23 +184,10 @@ it.skipIf(process.platform === 'win32' || !existsSync('/usr/sbin/sshd'))(
       await mkdir(one); await mkdir(two)
       await writeFile(join(one, 'identity.txt'), 'directory-one')
       await writeFile(join(two, 'identity.txt'), 'directory-two')
-      vi.stubEnv('DSH_HOME', join(ssh.root, 'harness-home'))
-      vi.stubEnv('DSH_AGENTS_HOME', join(ssh.root, 'agents-home'))
-      vi.stubEnv('DSH_TELEMETRY_DISABLED', '1')
-      vi.stubEnv('PATH', `${ssh.bin}:${process.env.PATH ?? '/usr/bin:/bin'}`)
+      stubProfileEnvironment(ssh)
       ctx = await bootProfile()
-      const servers = ctx.get('hemiSshServers')!
       const folders = ctx.get('hemiSshWorkspaces')!
-      const server = await servers.create({ name: 'Loopback', host: ssh.host, port: ssh.port,
-        username: ssh.username, identityFile: ssh.identityFile }, new AbortController().signal)
-      const deployment: SshRuntimeDeployment = {
-        helper, helperHash: createHash('sha256').update(await readFile(helper)).digest('hex'),
-        launch: { kind: 'node-script', node: process.env.DSH_SSH_TEST_NODE ?? process.execPath, bootstrapPath: bootstrap,
-          bootstrapHash: createHash('sha256').update(await readFile(bootstrap)).digest('hex') },
-      }
-      const signal = new AbortController().signal
-      const runtime = await folders.configureRuntime(server.id, undefined, deployment, signal)
-      const revision = { serverRevision: server.revision, runtimeRevision: runtime.revision }
+      const { server, signal, revision } = await saveServer(ctx, ssh)
       const first = await folders.browseFolders(server.id, one, revision, signal)
       const second = await folders.browseFolders(server.id, two, revision, signal)
       const selectedOne = await folders.prepareFolder(server.id, first.path, first.revision, signal)
