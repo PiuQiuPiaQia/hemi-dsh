@@ -6,8 +6,7 @@ import type { Agent } from '@deepseek-ai/dsh-agent'
 import type { FileSystem } from '@deepseek-ai/dsh-fs'
 import { Context, Service } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
-import { brandString } from '@deepseek-ai/dsh-brand'
-import { errorChain, type ReasoningEffortId, type MessageSource } from '@deepseek-ai/dsh-llm'
+import { errorChain, type MessageSource } from '@deepseek-ai/dsh-llm'
 import type {} from '@deepseek-ai/dsh-client-file-upload'
 import { canOpenNativePath, nativeFileManager, nativeFileApplications, openNativeFileApplication, openNativeAssociatedPath, revealNativePath } from '@deepseek-ai/dsh-native-command'
 import type { Session, SessionId } from '@deepseek-ai/dsh-session'
@@ -27,15 +26,13 @@ import { SessionControlController } from './control.ts'
 import { HistoryController } from './history/controller.ts'
 import { StateController } from './state/controller.ts'
 import { WebController } from './web/controller.ts'
-import { SessionFileReferences } from './file-references.ts'
 import { ApiSessionList } from './list.ts'
-import { buildModelCatalog, hasProviderApiKey } from './catalog.ts'
 import { SessionSkillCatalog } from './skill-catalog.ts'
 import { SessionMediaReferences } from './media-references.ts'
 import { withSessionFileSystem } from './file-system.ts'
 import { ArchivedSessionGate } from './archived-session-gate.ts'
+// Hemi fork: the Session-scoped native open routes keep their request and application-list types on this controller.
 import type {
-  ModelCatalog,
   SessionWorkspacePathApplication,
   SessionAttachmentRequest,
   SessionAttachmentValue,
@@ -70,7 +67,6 @@ import type {
 
 export type * from './types.ts'
 export { ApiSessionNotFound } from './agent.ts'
-export { SessionFileReferences } from './file-references.ts'
 export { SessionSkillCatalog } from './skill-catalog.ts'
 
 declare module '@deepseek-ai/cordis' {
@@ -82,8 +78,8 @@ declare module '@deepseek-ai/cordis' {
 
 /** Session Controller deployment policy. */
 export interface Config {
-  /** Override platform desktop-opener detection. */
-  readonly nativeOpen?: boolean
+  /** Moved to the `workspace-files` plugin; a value here fails configuration loading. */
+  readonly nativeOpen?: never
   /** Positive integral milliseconds of list work before yielding between complete rows. */
   readonly listWorkSliceMs?: number
 }
@@ -91,6 +87,8 @@ export interface Config {
 /** Deployment policy after schema defaults have been applied. */
 type ResolvedConfig = Config & { readonly listWorkSliceMs: number }
 
+// Hemi fork: the Session desktop file routes keep replaceable native integrations
+// after upstream moved the session-unaware native actions into `desktopFiles`.
 /** Host integrations replaceable by direct unit tests. */
 export interface SessionControllerInternals {
   /** Native default-application handoff. */
@@ -112,7 +110,6 @@ export class SessionController extends TypertRemoteService {
     'agents',
     'attachments',
     'fileUploads',
-    'fs',
     'llm',
     'remoteAccess',
     'sessions',
@@ -124,7 +121,7 @@ export class SessionController extends TypertRemoteService {
   ]
 
   static Config: z<Config, ResolvedConfig> = z.object({
-    nativeOpen: z.boolean(),
+    nativeOpen: z.never().description('Moved to the workspace-files plugin configuration.'),
     listWorkSliceMs: z.natural().min(1).default(16),
   })
 
@@ -146,7 +143,7 @@ export class SessionController extends TypertRemoteService {
 
   /**
    * @param ctx - Host context containing the Session capability assembly.
-   * @param config - native-opener and list-scheduling deployment policy.
+   * @param config - list-scheduling deployment policy.
    * @param internals - host integrations replaceable by direct unit tests.
    */
   constructor(ctx: Context, config: Config, internals: SessionControllerInternals = {}) {
@@ -157,7 +154,7 @@ export class SessionController extends TypertRemoteService {
     this.openPath = internals.openPath ?? openNativeAssociatedPath
     this.revealPath = internals.revealPath ?? revealNativePath
     this.canOpenPath = internals.canOpenPath
-      ?? (() => config.nativeOpen ?? (internals.openPath !== undefined || canOpenNativePath()))
+      ?? (() => internals.openPath !== undefined || canOpenNativePath())
   }
 
   protected async [Service.init](): Promise<void> {
@@ -187,7 +184,6 @@ export class SessionController extends TypertRemoteService {
     ctx.fiber.assertActive()
     await this.listState.initialize()
     ctx.fiber.assertActive()
-    ctx.plugin(SessionFileReferences)
     ctx.plugin(SessionMediaReferences)
     ctx.plugin(SessionSkillCatalog)
     // An archived Session, or a subagent descendant of one, runs no model step
@@ -309,40 +305,6 @@ export class SessionController extends TypertRemoteService {
   @Remote('selectModel')
   selectModel(request: SessionSelectModelRequest): Promise<SessionSelectModelValue> {
     return this.commands.selectModel(request)
-  }
-
-  // Hemi fork: account callers name their provider; the shared Session API does not imply DeepSeek.
-  /**
-   * Select the first available model from the requested provider when no provider API key is configured.
-   * A saved default naming a listed account model is retained with its reasoning effort.
-   * @param provider - explicitly requested provider route; no provider is implied.
-   * @returns after saving the first available model or retaining the existing default.
-   */
-  @Remote
-  async initializeDefaultModel(provider: string): Promise<void> {
-    if (await hasProviderApiKey(this.ctx)) return
-    const catalog = await buildModelCatalog(this.ctx)
-    const models = catalog.groups.find(group => group.id === provider)?.models ?? []
-    const model = models[0]
-    if (model === undefined) throw new RemoteError('session/provider-models-unavailable',
-      `provider "${provider}" has no available models`, { provider })
-    const saved = this.ctx.agentDefaultModel.currentSelection()
-    // Hemi fork: the Desktop workspace can hold no saved selection; a default is retained only when one exists.
-    if (saved !== undefined && saved.provider === provider && models.some(listed => listed.id === saved.model)) return
-    const selection = { provider, model: model.id,
-      ...model.reasoning?.defaultEffort === undefined ? {}
-        : { reasoningEffort: brandString<ReasoningEffortId>(model.reasoning.defaultEffort) },
-    }
-    await this.ctx.agentDefaultModel.saveSelection(selection)
-  }
-
-  /**
-   * Describe every currently routable model for Host-generation selectors.
-   * @returns provider-grouped models, the deployment default, and isolated provider failures.
-   */
-  @Remote('modelCatalog')
-  modelCatalog(): Promise<ModelCatalog> {
-    return buildModelCatalog(this.ctx)
   }
 
   /**

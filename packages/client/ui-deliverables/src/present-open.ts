@@ -1,5 +1,6 @@
 /** Serve change summaries and comparisons, and open declared or changed workspace files verified by the viewed Session's filesystem. */
 import type { Context } from '@deepseek-ai/cordis'
+// Hemi fork: the Session-scoped native routes and their refusal codes stay on the Session Controller.
 import type {} from '@deepseek-ai/dsh-api-session-controller'
 import type {} from '@deepseek-ai/dsh-api-workspace-files'
 import type {} from '@deepseek-ai/dsh-fs'
@@ -20,7 +21,7 @@ import { isPresentedData, isPresentedFile, PRESENT_OPEN_PATH, PRESENT_HOST_PATH,
 export function registerPresentOpen(ctx: Context): void {
   ctx.connection.fetch.register({
     path: PRESENT_HOST_PATH, methods: ['GET'], requestBody: 'buffered',
-    fetch: () => Promise.resolve(Response.json(ctx.sessionController.workspaceDesktop() satisfies PresentedHost,
+    fetch: () => Promise.resolve(Response.json(ctx.desktopFiles.hostDesktop() satisfies PresentedHost,
       { headers: { 'cache-control': 'no-store' } })),
   })
   ctx.connection.fetch.register({
@@ -77,7 +78,7 @@ function failureStatus(error: unknown): number {
  */
 async function readTarget(ctx: Context, request: Request, id: string, seq: number): Promise<Awaited<ReturnType<Context['sessionQuery']['readEvent']>> | Response> {
   request.signal.throwIfAborted()
-  if (!ctx.sessionController.workspaceDesktop().available) return new Response('Host desktop unavailable.', { status: 409 })
+  if (!ctx.desktopFiles.hostDesktop().available) return new Response('Host desktop unavailable.', { status: 409 })
   return ctx.sessionQuery.readEvent({ sessionId: id as SessionId, seq: seq as SessionSeq, before: 0, after: 0 }, request.signal)
 }
 
@@ -170,7 +171,7 @@ async function handleChangesOpen(ctx: Context, request: Request): Promise<Respon
   const { id, seq, index } = coordinates
   try {
     request.signal.throwIfAborted()
-    if (!ctx.sessionController.workspaceDesktop().available) return new Response('Host desktop unavailable.', { status: 409 })
+    if (!ctx.desktopFiles.hostDesktop().available) return new Response('Host desktop unavailable.', { status: 409 })
     const changes = ctx.workspaceChanges.summary(id, seq)
     if (changes === undefined) return new Response('Change summary unavailable.', { status: 404 })
     const workspaceRoot = changes.cwd

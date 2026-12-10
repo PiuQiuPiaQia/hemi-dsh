@@ -1,6 +1,9 @@
 import { expect, it, onTestFinished } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
-import SessionStore, { SessionLogOffset, SessionSeq } from '@deepseek-ai/dsh-session'
+import { brandString } from '@deepseek-ai/dsh-brand'
+import { createLiveSession, MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
+import SessionStore from '@deepseek-ai/dsh-session-store'
+import { SessionLogOffset, SessionSeq, type SessionId } from '@deepseek-ai/dsh-session'
 import type { Session } from '@deepseek-ai/dsh-session'
 import Projections from '@deepseek-ai/dsh-session-projection'
 import { createAssistantMessage } from '@deepseek-ai/dsh-llm'
@@ -14,9 +17,10 @@ async function harness() {
   const ctx = new Context()
   onTestFinished(() => ctx.fiber.dispose())
   await ctx.plugin(SessionStore)
+  await ctx.plugin(MemorySessionDataService)
   await ctx.plugin(Projections)
   const handle = await ctx.sessionProjections.register(modelUsageProjection)
-  const session = ctx.sessions.create()
+  const session = await createLiveSession(ctx, { id: brandString<SessionId>('usage-projection') })
   return { ctx, session, read: () => handle.stateOf(session) }
 }
 

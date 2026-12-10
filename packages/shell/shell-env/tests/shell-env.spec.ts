@@ -10,7 +10,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
 import type { ToolCallId } from '@deepseek-ai/dsh-llm'
 import type { Agent } from '@deepseek-ai/dsh-agent'
-import { SESSION_FORMAT_VERSION, Session, SessionId, type SessionExecutionTarget } from '@deepseek-ai/dsh-session'
+import { buildSessionHeader, type SessionId, type SessionExecutionTarget } from '@deepseek-ai/dsh-session'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import type { ToolExecution } from '@deepseek-ai/dsh-tools'
 import { ShellEnvRegistry } from '@deepseek-ai/dsh-shell-env'
@@ -21,6 +21,7 @@ const testToolSignal = new AbortController().signal
 afterEach(() => { vi.unstubAllEnvs(); vi.restoreAllMocks() })
 
 function execution(sessionId?: string, executionTarget?: SessionExecutionTarget): ToolExecution {
+  const meta = executionTarget === undefined ? { createdAt: 0 } : { createdAt: 0, executionTarget }
   return {
     signal: testToolSignal,
     token: Symbol('bash-env-test') as ToolExecution['token'],
@@ -30,14 +31,7 @@ function execution(sessionId?: string, executionTarget?: SessionExecutionTarget)
     arguments: { command: 'true' },
     ...(sessionId === undefined
       ? {}
-      : {
-        agent: {
-          session: Session.create(SessionId(sessionId), undefined, {
-            version: SESSION_FORMAT_VERSION, id: SessionId(sessionId), createdAt: 0, isSeeded: false,
-            ...executionTarget === undefined ? {} : { executionTarget },
-          }),
-        } as Agent,
-      }),
+      : { agent: { session: { header: buildSessionHeader(brandString<SessionId>(sessionId), meta) } } as Agent }),
   }
 }
 

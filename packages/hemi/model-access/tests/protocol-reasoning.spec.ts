@@ -41,22 +41,22 @@ it('keeps the protocol fallback when catalog providers conflict on the id', () =
 it('fills unknown codex subscription models through the route catalog protocol', () => {
   // The Codex subscription writes bare ids without a declared route protocol,
   // and its backend lists models the installed catalog has not caught up with.
-  // Every shipped codex model speaks openai-codex-responses, so the newest
-  // model receives the protocol effort offer and request default while a
-  // catalog-caught-up sibling keeps its exact levels.
+  // Every shipped codex model speaks openai-codex-responses, so a model newer
+  // than the installed catalog receives the protocol effort offer and request
+  // default while a catalog-caught-up sibling keeps its exact levels.
   const filled = withProtocolReasoning({
-    'openai-codex': { models: [{ id: 'gpt-6.1-sol' }, { id: 'gpt-6.2-sol' }] },
+    'openai-codex': { models: [{ id: 'gpt-6.1-sol' }, { id: 'gpt-6.9-preview' }] },
   }, PROTOCOL_REASONING_DEFAULTS)
   expect(filled['openai-codex']!.models).toEqual([
     { id: 'gpt-6.1-sol' },
-    { id: 'gpt-6.2-sol', reasoningEfforts: PROTOCOL_REASONING_DEFAULTS['openai-codex-responses']!.efforts,
+    { id: 'gpt-6.9-preview', reasoningEfforts: PROTOCOL_REASONING_DEFAULTS['openai-codex-responses']!.efforts,
       defaultReasoningEffort: 'medium' }])
   const resolved = PiAi.resolveProfiles(filled).get('openai-codex')
   const model = resolved?.piProvider?.getModels()[1]
-  expect(model).toMatchObject({ id: 'gpt-6.2-sol', api: 'openai-codex-responses', reasoning: true,
+  expect(model).toMatchObject({ id: 'gpt-6.9-preview', api: 'openai-codex-responses', reasoning: true,
     baseUrl: 'https://chatgpt.com/backend-api' })
   expect(getSupportedThinkingLevels(model!)).toEqual(['off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'])
-  expect(resolved?.configuredReasoningEfforts.get('gpt-6.2-sol')).toBe('medium')
+  expect(resolved?.configuredReasoningEfforts.get('gpt-6.9-preview')).toBe('medium')
 })
 
 it('translates an explicitly referenced cross-family model into the target encoding', () => {
@@ -132,8 +132,9 @@ it('keeps known non-reasoning catalog models non-reasoning on every route', () =
   }, PROTOCOL_REASONING_DEFAULTS)
   // A unanimous non-reasoning declaration beats a capacity disagreement:
   // neither route gains a protocol effort offer or a default.
-  expect(filled.relay!.models).toEqual([{ id: 'gpt-4.1-nano', reasoningEfforts: false }])
-  expect(filled.relayAnthropic!.models).toEqual([{ id: 'gpt-4.1-nano', reasoningEfforts: false }])
+  // Hemi fork: only the effort decision is asserted; a route may also record the provider it imports the id from.
+  expect(filled.relay!.models?.[0]).toMatchObject({ id: 'gpt-4.1-nano', reasoningEfforts: false })
+  expect(filled.relayAnthropic!.models?.[0]).toMatchObject({ id: 'gpt-4.1-nano', reasoningEfforts: false })
   for (const provider of ['relay', 'relayAnthropic']) {
     expect(PiAi.resolveProfiles(filled).get(provider)?.piProvider?.getModels()[0]).toMatchObject({ reasoning: false })
   }
@@ -168,14 +169,16 @@ it('lets explicit choices beat catalog identity and endpoint switches beat fallb
 })
 
 it('does not borrow composite template formats or their disabled effort switches', () => {
-  // moonshotai/Kimi-K2.5 dispatches through a baseten chat-template whose
+  // The Nemotron entry dispatches through a baseten chat-template whose
   // arguments the reference route owns; its route also switches effort
   // dispatch off. Neither fact may leak onto a plain completions route: the
   // levels translate into the target encoding with no thinking format.
+  const templated = 'nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B'
   const filled = withProtocolReasoning({
-    relay: { api: 'openai-completions', baseURL: 'https://relay.invalid/v1', models: [{ id: 'moonshotai/Kimi-K2.5', catalogProvider: 'baseten' }] },
+    relay: { api: 'openai-completions', baseURL: 'https://relay.invalid/v1',
+      models: [{ id: templated, catalogProvider: 'baseten' }] },
   }, PROTOCOL_REASONING_DEFAULTS)
-  expect(filled.relay!.models).toEqual([{ id: 'moonshotai/Kimi-K2.5', catalogProvider: 'baseten',
+  expect(filled.relay!.models).toEqual([{ id: templated, catalogProvider: 'baseten',
     reasoningEfforts: { off: 'none', high: 'high' } }])
   const model = PiAi.resolveProfiles(filled).get('relay')?.piProvider?.getModels()[0]
   expect(model?.compat ?? {}).not.toHaveProperty('thinkingFormat')
@@ -267,7 +270,9 @@ it('sends deepseek-flash native effort fields over a VVCode-style route', async 
   // no invented request default; the UI therefore shows Off/Low/High/Max.
   const info = await ctx.llm.resolveModelInfo('vvcode', 'deepseek-flash')
   expect(info.reasoning?.efforts.map(effort => effort.id)).toEqual(['off', 'low', 'high', 'max'])
-  expect(info.reasoning?.defaultEffort).toBeUndefined()
+  // Hemi fork: pi-ai has no provider-default level, so a route that names no effort runs at `off` and the model
+  // reports it as the default; the picker shows Off instead of a duplicate provider-default entry.
+  expect(info.reasoning?.defaultEffort).toBe('off')
   // Every level dispatches in the model's own thinking channel: chosen levels
   // enable thinking and name the effort, off disables thinking and sends no
   // effort parameter. Requests reach the configured relay, not a vendor host.

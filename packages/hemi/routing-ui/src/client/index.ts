@@ -4,7 +4,7 @@ import routingRemote from '@deepseek-ai/dsh-hemi-routing/remote'
 import { mountRouting } from './mount.ts'
 
 /** Shared services required before the plugin mounts its own routing namespace. */
-export const inject = ['slots', 'locale', 'configForms', 'remote', 'remote.session']
+export const inject = ['slots', 'locale', 'configForms', 'remote', 'remote.session', 'remote.models']
 
 /**
  * Mount the routing namespace and activate its model-menu and settings controls.

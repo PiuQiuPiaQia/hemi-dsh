@@ -163,7 +163,7 @@ function ctxWith(face: object): PageContext {
   // Hemi fork: refusals report the shared safe summary, so the script binds
   // the common copy the production locale plugin registers.
   const ctx = Object.assign(new Context(), { locale: { bind: () => makeTranslate(commonEn) }, remote: { ...face,
-    session: { initializeDefaultModel: async () => ({ ok: true, value: undefined }) },
+    models: { initializeDefaultModel: async () => ({ ok: true, value: undefined }) },
   } })
   contexts.set(face, ctx)
   return ctx
@@ -719,7 +719,7 @@ describe('model list editing', () => {
     await waitFor(() => { expect(mutate).toHaveBeenCalledTimes(1) })
     expect(firstMutate(mutate).ops).toEqual([{
       op: 'set', path: ['providers', 'openai', 'models'],
-      value: [{ id: 'gpt-5', name: 'GPT-5', reasoningEfforts: { off: null, low: 'low', medium: 'medium', high: 'high' } }],
+      value: [{ id: 'gpt-5', name: 'GPT-5', reasoningEfforts: { low: 'low', medium: 'medium', high: 'high' } }],
     }])
   })
 })
@@ -1261,7 +1261,7 @@ describe('hand-declared providers', () => {
 
   it('creates a custom provider without changing the default model', async () => {
     const { face, mutate, set, onClose } = mountCard()
-    const initialize = vi.spyOn(ctxWith(face).remote.session, 'initializeDefaultModel')
+    const initialize = vi.spyOn(ctxWith(face).remote.models, 'initializeDefaultModel')
     fireEvent.change(screen.getByLabelText(en.customRoute), { target: { value: 'acme-gateway' } })
     fireEvent.change(screen.getByLabelText(en.baseUrl), { target: { value: 'https://gateway.example/v1' } })
     fireEvent.change(screen.getByLabelText(en.keyInput), { target: { value: 'test-key' } })
@@ -2157,7 +2157,7 @@ describe('hand-declared providers', () => {
 
     const level = screen.getByRole<HTMLSelectElement>('combobox', { name: `${en.modelReasoningLevel} 1` })
     expect(level.value).toBe('low')
-    expect([...level.options].map(option => option.value)).toEqual(['minimal', 'low'])
+    expect([...level.options].map(option => option.value)).toEqual(['minimal', 'low', 'xhigh'])
     expect(screen.getByRole<HTMLInputElement>('textbox', { name: `low ${en.modelReasoningValue}` }).disabled).toBe(true)
   })
 

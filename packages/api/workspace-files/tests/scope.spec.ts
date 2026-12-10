@@ -1,10 +1,12 @@
 import { resolve } from 'node:path'
 import { Context } from '@deepseek-ai/cordis'
-import SessionStore, { isSessionExecutionTarget, SESSION_FORMAT_VERSION, SessionId, type SessionHeader } from '@deepseek-ai/dsh-session'
+import { isSessionExecutionTarget, SESSION_FORMAT_VERSION, type SessionId, type SessionHeader } from '@deepseek-ai/dsh-session'
+import SessionStore from '@deepseek-ai/dsh-session-store'
 import TypertRegistry from '@deepseek-ai/dsh-typert-registry'
 import { describe, expect, it, vi } from 'vitest'
 import WorkspaceFiles from '../src/index.ts'
 import { brandString } from '@deepseek-ai/dsh-brand'
+import { createLiveSession, MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
 
 const CAPS = {
   maxBytes: 1024,
@@ -30,7 +32,7 @@ describe('Workspace Files Session scope lookup', () => {
     const ctx = new Context()
     const target = { provider: 'fixture', id: 'remote-directory' }
     if (!isSessionExecutionTarget(target)) throw new Error('invalid target')
-    const cold = SessionId('cold-target'), live = SessionId('live-target'), invalid = SessionId('missing-target-root')
+    const cold = brandString<SessionId>('cold-target'), live = brandString<SessionId>('live-target'), invalid = brandString<SessionId>('missing-target-root')
     ctx.provide('fs', {} as never)
     ctx.provide('sandboxPolicy', {
       workspaceRoot: '/Host/fallback',
@@ -40,10 +42,11 @@ describe('Workspace Files Session scope lookup', () => {
       header: { ...header(id, id === invalid ? undefined : '/remote/work'), executionTarget: target },
     }) } as never)
     await ctx.plugin(SessionStore)
+    await ctx.plugin(MemorySessionDataService)
     await ctx.plugin(TypertRegistry)
     await ctx.plugin(WorkspaceFiles, CAPS)
     try {
-      ctx.sessions.create(live, { meta: { cwd: '/remote/live', executionTarget: target } })
+      await createLiveSession(ctx, { id: live, meta: { cwd: '/remote/live', executionTarget: target } })
       const lookup = ctx.typert.lookups.get('workspaceFileScope')!
       await expect(lookup.resolve(live)).resolves.toEqual({ sessionId: live, workspaceRoot: '/remote/live', executionTarget: target })
       await expect(lookup.resolve(cold)).resolves.toEqual({ sessionId: cold, workspaceRoot: '/remote/work', executionTarget: target })
@@ -74,10 +77,11 @@ describe('Workspace Files Session scope lookup', () => {
     ctx.provide('sessionPersistence', { stat } as never)
     ctx.provide('sessionProjectionCache', { cachedSnapshot } as never)
     const sessions = await ctx.plugin(SessionStore)
+    await ctx.plugin(MemorySessionDataService)
     const typert = await ctx.plugin(TypertRegistry)
     const workspaceFiles = await ctx.plugin(WorkspaceFiles, CAPS)
     try {
-      const live = ctx.sessions.create(liveId, { meta: { cwd: liveRoot, origin: 'subagent' } })
+      const live = await createLiveSession(ctx, { id: liveId, meta: { cwd: liveRoot, origin: 'subagent' } })
       await expect(ctx.workspaceFiles.scopeOf(liveId)).resolves.toEqual({ sessionId: liveId, workspaceRoot: liveWorktree })
       expect(resolvePolicy).toHaveBeenCalledWith({ session: live })
       await expect(ctx.workspaceFiles.scopeOf(coldId)).resolves.toEqual({ sessionId: coldId, workspaceRoot: coldWorktree })
@@ -113,12 +117,13 @@ describe('Workspace Files Session scope lookup', () => {
     ctx.provide('sandboxPolicy', { workspaceRoot: fallbackRoot, resolve: resolvePolicy } as never)
     ctx.provide('sessionPersistence', { stat } as never)
     const sessions = await ctx.plugin(SessionStore)
+    await ctx.plugin(MemorySessionDataService)
     const typert = await ctx.plugin(TypertRegistry)
     const workspaceFiles = await ctx.plugin(WorkspaceFiles, CAPS)
 
     try {
-      ctx.sessions.create(liveId, { meta: { cwd: liveRoot, origin: 'subagent' } })
-      ctx.sessions.create(liveFallbackId, { meta: { origin: 'subagent' } })
+      await createLiveSession(ctx, { id: liveId, meta: { cwd: liveRoot, origin: 'subagent' } })
+      await createLiveSession(ctx, { id: liveFallbackId, meta: { origin: 'subagent' } })
       expect(ctx.get('agents')).toBeUndefined()
       const lookup = ctx.typert.lookups.get('workspaceFileScope')
       expect(lookup).toMatchObject({

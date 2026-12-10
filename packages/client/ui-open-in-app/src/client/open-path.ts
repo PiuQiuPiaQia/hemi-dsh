@@ -1,5 +1,6 @@
 /**
  * Host desktop availability, file associations, and open/reveal actions over the Session Remote.
+// Hemi fork: session-scoped native handoffs keep the Session's filesystem identity; upstream's session-less copy lives in desktopFiles.
  * The desktop answer is read once per page; a failed read renders no control. Association answers
  * are recorded per association class so menus can show them without waiting for the Host.
  */
@@ -111,7 +112,6 @@ export class OpenInAppPathController {
   /**
    * Query the file's current OS associations and record a successful answer for its association class.
    * Failures remain distinct from an empty handler list and leave the recorded answer in place.
-   * @param path - file path reported by the Host.
    * @param path - file path reported by the Host.
    * @param signal - lifetime of the requesting control.
    * @param sessionId - Session selecting the filesystem; omission explicitly names a Host file.

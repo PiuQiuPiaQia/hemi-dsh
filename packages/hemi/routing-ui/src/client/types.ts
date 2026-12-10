@@ -1,5 +1,5 @@
 /** Browser-facing routing settings and editor state. */
-import type { ModelCatalogFailure, ModelProviderGroup } from '@deepseek-ai/dsh-api-session-controller/types'
+import type { ModelCatalogFailure, ModelProviderGroup } from '@deepseek-ai/dsh-api-settings-controller/types'
 import type { ConfigFormSnapshot } from '@deepseek-ai/dsh-client-ui-settings/client'
 import type { HostObservable } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { ConfiguredRoleRoutes, HemiRoleId, HemiRoutingEffort, RoleRoutes, Route } from '@deepseek-ai/dsh-hemi-routing/client'

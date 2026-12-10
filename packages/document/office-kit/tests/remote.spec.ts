@@ -3,7 +3,8 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Context } from '@deepseek-ai/cordis'
-import SessionStore, { isSessionExecutionTarget } from '@deepseek-ai/dsh-session'
+import SessionStore from '@deepseek-ai/dsh-session-store'
+import { isSessionExecutionTarget } from '@deepseek-ai/dsh-session'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { WorkspaceFiles } from '@deepseek-ai/dsh-api-workspace-files'
 import type { FileSystem, FsInfo, FsTarget } from '@deepseek-ai/dsh-fs'
@@ -256,7 +257,12 @@ it.each(['workspaceFiles', 'fs'] as const)('reports unavailable file access when
   try {
     await independent.plugin(OfficeKit, { outputDirectory })
     if (missing === 'workspaceFiles') independent.provide('fs', {} as never)
-    else independent.provide('workspaceFiles', {} as never)
+    // Hemi fork: the source filesystem is resolved by the deferred reader in the source's own environment,
+    // so authorization succeeds first and the absent `fs` is reported when the reader opens the source.
+    else independent.provide('workspaceFiles', {
+      readBytes: vi.fn().mockResolvedValue({ ...wireSource, eof: false, data: rawSource.data.subarray(0, 1) }),
+      stat: vi.fn().mockResolvedValue(source),
+    } as never)
     expect(independent.get(missing)).toBeUndefined()
     await expect(independent.officeKit.render(scope, 'report.docx', 'foreground', new AbortController().signal))
       .rejects.toMatchObject({ code: 'document-render/failed', details: { reason: 'unavailable' } })

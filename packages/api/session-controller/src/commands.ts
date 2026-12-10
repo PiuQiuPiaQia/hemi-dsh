@@ -18,7 +18,6 @@ import {
   type ReasoningEffortId, createUserMessage, freezeMessage,
 } from '@deepseek-ai/dsh-llm'
 import type { MessageId, MessageSource } from '@deepseek-ai/dsh-llm'
-import { buildForkSeed } from '@deepseek-ai/dsh-session/fork'
 import { SessionLogOffset, SessionSeq } from '@deepseek-ai/dsh-session'
 import type { Session, SessionEvent, SessionHeader, SessionId, UserMessage } from '@deepseek-ai/dsh-session'
 import { SessionQueryError, type SessionObservation } from '@deepseek-ai/dsh-session-query'
@@ -273,6 +272,10 @@ export class SessionCommandController {
     if (request.origin === 'side' && source.header.origin === 'subagent') {
       throw new RemoteError('gateway/bad-request', 'a subagent Session cannot be the source of a side conversation', {})
     }
+    // Side conversations do not nest: every side conversation's source is the main conversation that lists it.
+    if (request.origin === 'side' && source.header.origin === 'side') {
+      throw new RemoteError('gateway/bad-request', 'a side conversation cannot be the source of another side conversation', {})
+    }
     const boundary = atSeq ?? latestCompletedPrefixBoundary(source.events)
     if (boundary === undefined || source.events[boundary]?.seq !== boundary) {
       throw new RemoteError(
@@ -283,8 +286,6 @@ export class SessionCommandController {
         { sessionId: request.sessionId },
       )
     }
-    const seed = buildForkSeed(source.events, boundary)
-    const endSeq = SessionLogOffset(Math.min(boundary + 1, source.persistedEventCount ?? boundary + 1))
     let workspace: Workspace | undefined
     try {
       workspace = await this.forkWorkspace(source.header)
@@ -299,22 +300,21 @@ export class SessionCommandController {
     // Hemi fork: a fork inherits the source's recorded composition and execution environment.
     const composition = await this.agents.composeAgent(this.agents.presetForObservation(source), 'restore')
     try {
+      // Hemi fork: the deployment default can be absent; the child then starts with no model route.
       const selection = this.ctx.agentDefaultModel.currentSelection()
-      await this.ctx.agents.create({
-        sessionId: childId,
-        seed,
-        parentSource: { sessionId: request.sessionId, endSeq },
-        inheritedEventCount: SessionLogOffset(boundary + 1),
+      const agents = this.ctx.agents
+      const child = await source.data.fork(childId, {
+        at: boundary,
         meta: {
-          ...(source.header.cwd === undefined ? {} : { cwd: source.header.cwd }),
-          ...(source.header.executionTarget === undefined ? {} : { executionTarget: source.header.executionTarget }),
-          isSeeded: true,
           // A side conversation records its source so the source can list its side conversations.
           ...(request.origin === 'side' ? { origin: request.origin, parentSession: request.sessionId } : {}),
           ...(composition.agentPreset === undefined
             ? {}
             : { agentPreset: composition.agentPreset }),
         },
+      })
+      await agents.createFromData(child, {
+        mode: 'create',
         agentOptions: selection === undefined ? {} : { provider: selection.provider, model: selection.model },
         setup: composition.setup,
       })

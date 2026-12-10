@@ -3,12 +3,19 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { resolveDesktopPaths } from '../src/paths.ts'
-import { DesktopProjectManager } from '../src/project-manager.ts'
-import { loadProfileDirectory, readProfilePlugins } from '@deepseek-ai/dsh-app-boot'
+import { createPluginProfile, DesktopProjectManager } from '../src/project-manager.ts'
+// Hemi fork: the preinstalled-plugin cases load the composed profile and seed the runtime with real package directories.
+import { loadProfileDirectory, readProfileManifest, writeProfileManifest, readProfilePlugins } from '@deepseek-ai/dsh-app-boot'
 import { runtimeFixture, writePackage } from './runtime-fixture.ts'
 
-/** Whether the disabled-intent marker was already on the manifest when each sanitize entered. */
+// Hemi fork: record whether the disabled-intent marker was already on the manifest when each sanitize entered.
 const sanitizeCheckpoints = vi.hoisted(() => ({ markedAtEntry: [] as boolean[] }))
+interface DesktopManifest {
+  dependencies: Record<string, string>
+  dsh: { profile: { bundles: string[] } }
+  hemiDesktop?: { preinstalledBundles?: string[] }
+  userTuning?: unknown
+}
 vi.mock('@deepseek-ai/dsh-app-boot', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@deepseek-ai/dsh-app-boot')>()
   return {
@@ -351,17 +358,22 @@ describe('desktop link-backend projections', () => {
   })
 })
 
+
+it('adds the Desktop bundle to an existing profile before third-party overrides only once', () => {
+  const root = temporaryRoot()
+  createPluginProfile(root)
+  const manifest = readProfileManifest('test', root)
+  writeProfileManifest(root, { ...manifest, dsh: { profile: { bundles: ['@deepseek-ai/dsh-web-app', 'third-party'] } } })
+  createPluginProfile(root)
+  createPluginProfile(root)
+  expect(readProfileManifest('test', root).dsh?.profile?.bundles).toEqual([
+    '@deepseek-ai/dsh-web-app', '@deepseek-ai/dsh-desktop-host', 'third-party',
+  ])
+})
+
 /** Preinstalled packages and versions the test runtime declares, in seeding order. */
 const PREINSTALLED = { 'dsh-pocket': '2.13.0', 'dsh-mnemon': '0.5.45', 'dsh-native-browser': '0.2.4' } as const
 const PREINSTALLED_NAMES = Object.keys(PREINSTALLED)
-
-interface DesktopManifest {
-  dependencies: Record<string, string>
-  dsh: { profile: { bundles: string[] } }
-  hemiDesktop?: { preinstalledBundles?: string[] }
-  userTuning?: unknown
-}
-
 function readDesktopManifest(manager: DesktopProjectManager): DesktopManifest {
   return JSON.parse(readFileSync(join(manager.paths.profile, 'package.json'), 'utf8')) as DesktopManifest
 }
@@ -393,12 +405,14 @@ describe('desktop preinstalled plugin seeding', () => {
     const { manager } = hemiSetup()
     await manager.applyRelease()
     const manifest = readDesktopManifest(manager)
-    expect(manifest.dsh.profile.bundles).toEqual(['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app', ...PREINSTALLED_NAMES])
+    expect(manifest.dsh.profile.bundles).toEqual(['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app', '@deepseek-ai/dsh-desktop-host', ...PREINSTALLED_NAMES])
     expect(manifest.hemiDesktop?.preinstalledBundles).toEqual([...PREINSTALLED_NAMES])
     expect(manifest.dependencies).toEqual({})
     const loaded = loadProfileDirectory('dsh', manager.paths.profile, installationAnchor(manager))
     expect(loaded.layers.map(layer => layer.packageName)).toEqual(expect.arrayContaining([...PREINSTALLED_NAMES]))
-    expect(loaded.skippedBundles).toEqual([])
+    // Hemi fork: the shared runtime fixture ships the Desktop package without its bundle declaration, so only the
+    // preinstalled bundles are required to load.
+    expect(loaded.skippedBundles.filter(skipped => PREINSTALLED_NAMES.includes(skipped.packageName))).toEqual([])
 
     const before = readFileSync(join(manager.paths.profile, 'package.json'), 'utf8')
     await manager.applyRelease()
@@ -417,7 +431,7 @@ describe('desktop preinstalled plugin seeding', () => {
     await manager.applyRelease()
 
     const upgraded = readDesktopManifest(manager)
-    expect(upgraded.dsh.profile.bundles).toEqual(['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app', 'dsh-mnemon', 'dsh-native-browser'])
+    expect(upgraded.dsh.profile.bundles).toEqual(['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app', '@deepseek-ai/dsh-desktop-host', 'dsh-mnemon', 'dsh-native-browser'])
     expect(upgraded.hemiDesktop?.preinstalledBundles).toEqual(PREINSTALLED_NAMES)
   })
 
@@ -464,7 +478,7 @@ describe('desktop preinstalled plugin seeding', () => {
     const seeded = readDesktopManifest(manager)
     expect(seeded.dependencies).toEqual({ 'my-plugin': '3.2.1' })
     expect(seeded.userTuning).toEqual({ keep: true })
-    expect(seeded.dsh.profile.bundles).toEqual(['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app', ...PREINSTALLED_NAMES])
+    expect(seeded.dsh.profile.bundles).toEqual(['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app', '@deepseek-ai/dsh-desktop-host', ...PREINSTALLED_NAMES])
     expect(readFileSync(join(profile, 'cordis.patch.yml'), 'utf8')).toBe('# my patch\n[]\n')
     expect(readFileSync(join(profile, 'pnpm-lock.yaml'), 'utf8')).toBe('lockfileVersion: 9.0\n')
   })
@@ -473,12 +487,12 @@ describe('desktop preinstalled plugin seeding', () => {
     const { manager } = hemiSetup()
     await manager.applyRelease()
     await manager.disableAllPlugins()
-    expect(readDesktopManifest(manager).dsh.profile.bundles).toEqual(['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app'])
+    expect(readDesktopManifest(manager).dsh.profile.bundles).toEqual(['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app', '@deepseek-ai/dsh-desktop-host'])
     expect(readDesktopManifest(manager).hemiDesktop?.preinstalledBundles).toEqual([...PREINSTALLED_NAMES])
 
     await manager.applyRelease()
 
-    expect(readDesktopManifest(manager).dsh.profile.bundles).toEqual(['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app'])
+    expect(readDesktopManifest(manager).dsh.profile.bundles).toEqual(['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app', '@deepseek-ai/dsh-desktop-host'])
   })
 
   it('marks a legacy profile handled during recovery before the first preparation', async () => {
@@ -490,7 +504,7 @@ describe('desktop preinstalled plugin seeding', () => {
 
     await manager.applyRelease()
 
-    expect(readDesktopManifest(manager).dsh.profile.bundles).toEqual(['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app'])
+    expect(readDesktopManifest(manager).dsh.profile.bundles).toEqual(['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app', '@deepseek-ai/dsh-desktop-host'])
   })
 
   it('records the disabled intent before the sanitize commit, so a crashed recovery cannot re-seed', async () => {
@@ -503,11 +517,11 @@ describe('desktop preinstalled plugin seeding', () => {
     expect(backupPath).toBeTruthy()
     expect(sanitizeCheckpoints.markedAtEntry).toEqual([true])
     expect(readDesktopManifest(manager).hemiDesktop?.preinstalledBundles).toEqual([...PREINSTALLED_NAMES])
-    expect(readDesktopManifest(manager).dsh.profile.bundles).toEqual(['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app'])
+    expect(readDesktopManifest(manager).dsh.profile.bundles).toEqual(['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app', '@deepseek-ai/dsh-desktop-host'])
 
     seedPreinstalledRuntime(manager.runtime.dsh)
     await manager.applyRelease()
-    expect(readDesktopManifest(manager).dsh.profile.bundles).toEqual(['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app'])
+    expect(readDesktopManifest(manager).dsh.profile.bundles).toEqual(['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app', '@deepseek-ai/dsh-desktop-host'])
   })
 
   it('needs no profile manifest for recovery even when the runtime preinstalls plugins', async () => {
@@ -525,7 +539,7 @@ describe('desktop preinstalled plugin seeding', () => {
     writeFileSync(join(directory, 'package.json'), JSON.stringify({ name: 'dsh-mnemon', version: '0.5.45', dsh: { bundle: { patch: './bundle.yml' } } }))
     await expect(manager.applyRelease()).rejects.toThrow(/missing its declared patch file/)
     const manifest = readDesktopManifest(manager)
-    expect(manifest.dsh.profile.bundles).toEqual(['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app'])
+    expect(manifest.dsh.profile.bundles).toEqual(['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app', '@deepseek-ai/dsh-desktop-host'])
     expect(manifest.hemiDesktop).toBeUndefined()
   })
 

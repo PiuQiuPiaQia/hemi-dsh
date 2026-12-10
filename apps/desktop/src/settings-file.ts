@@ -9,7 +9,7 @@ export const DESKTOP_SETTINGS_VERSION = '1' as const
 
 const preferencesSchema = z.object({
   allowTestAuthPopupWindow: z.boolean(),
-  channel: z.enum(['nightly', 'stable']),
+  channel: z.enum(['nightly', 'stable', 'develop']),
   channelUnlocked: z.boolean(),
 })
 // Hemi fork: keep-awake preference lives in its own loose settings section so upstream updates
@@ -182,7 +182,8 @@ export class DesktopSettingsFile {
    * Malformed JSON/structure is rejected; a missing document starts empty. External editors must
    * not write concurrently. No runtime settings change here. Write errors distinguish unchanged,
    * uncertain write completion, and a committed write whose lock cleanup failed; no rollback is attempted.
-   * @param updates - Typed fields to replace; omitted keys remain unchanged.
+   * Legacy nightly eligibility is discarded on the first versioned write.
+   * @param updates - Typed fields to replace; other fields retain their migrated values.
    * @returns After atomic replacement and lock release; otherwise throws DesktopSettingsFileError.
    */
   async saveUpdates(updates: Partial<DesktopUpdatePreferences>): Promise<void> {
@@ -232,7 +233,8 @@ export class DesktopSettingsFile {
           effect = 'written'
           return this.inspect(next)
         }
-        const document = current.kind === 'ready' ? current.document : {}
+        const previous = current.kind === 'ready' ? current.document : {}
+        const document = previous.version === DESKTOP_SETTINGS_VERSION ? previous : migrateLegacyDocument(previous)
         // Hemi fork: section-tagged saves keep the keepAwake section, and both sections stamp the
         // same upstream settings version that unlock and feed headers read back on the next launch.
         const section = request.section === 'updates'

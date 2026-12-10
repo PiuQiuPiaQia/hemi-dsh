@@ -284,7 +284,7 @@ function ctxWith(face: object): PageContext {
   // Hemi fork: refusals report the shared safe summary, so the script binds
   // the common copy the production locale plugin registers.
   const ctx = Object.assign(new Context(), { remote: { ...face,
-    session: { initializeDefaultModel: async () => ({ ok: true, value: undefined }) },
+    models: { initializeDefaultModel: async () => ({ ok: true, value: undefined }) },
   }, locale: { bind: () => makeTranslate(commonEn) } })
   contexts.set(face, ctx)
   return ctx
@@ -1708,7 +1708,7 @@ describe('ModelsSection', () => {
 
   it('saves credentials without changing the default model', async () => {
     const { ctx, set } = await mountDeepSeekCard()
-    const initialize = vi.spyOn(ctx.remote.session, 'initializeDefaultModel')
+    const initialize = vi.spyOn(ctx.remote.models, 'initializeDefaultModel')
     fireEvent.change(await screen.findByLabelText(en.keyInput), { target: { value: 'test-key' } })
     fireEvent.click(screen.getByText(en.apply))
     await waitFor(() => { expect(screen.queryByText(en.apply)).toBeNull() })

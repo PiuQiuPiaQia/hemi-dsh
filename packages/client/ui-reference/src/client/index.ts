@@ -20,6 +20,8 @@
  */
 // Type-only: pulls the generated Remote API and ctx.remote merge through the Client assembly boundary.
 import type {} from '@deepseek-ai/dsh-api-remotes/client'
+// Hemi fork: the file-reference seam owns its Remote namespace and declares the refusal code this source surfaces.
+import type {} from '@deepseek-ai/dsh-file-reference'
 // Type-only: pulls the locale plugin's Context merge (ctx.locale).
 import type {} from '@deepseek-ai/dsh-client-locale/client'
 import type {} from '@deepseek-ai/dsh-client-ui-sidebar-right/client'

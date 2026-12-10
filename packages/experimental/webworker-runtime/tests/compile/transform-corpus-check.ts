@@ -33,6 +33,8 @@ const repositoryRoot = fileURLToPath(new URL('../../../../../', import.meta.url)
 const BASELINE_EXEMPT: ReadonlyMap<string, string> = new Map([
   ['packages/client/web/lib/index.js', 'imports .css, which bare Node cannot load'],
   ['packages/test-support/client-runtime/lib/index.js', "needs vitest's internal state"],
+  // Hemi fork: the Desktop customizations are an Electron-only Host plugin.
+  ['packages/hemi/customizations/lib/index.js', "imports Electron's WebContentsView, which bare Node's electron module does not export"],
 ])
 
 let failures = 0

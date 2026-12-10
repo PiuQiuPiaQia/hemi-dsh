@@ -40,6 +40,8 @@ async function boot() {
       })),
       openWorkspacePath: vi.fn(async () => ({ ok: true as const, value: undefined })),
     },
+    // Saved files land on the Host, so their toast reveal is the session-less desktop route.
+    desktopFiles: { open: vi.fn(async () => ({ ok: true as const, value: { opened: true as const } })) },
     workspaceFiles: {
       stat: vi.fn(async (_sessionId: SessionId, path: string) => ({ ok: true as const, value: { absolutePath: path.startsWith('/') ? path : `/workspace/${path}` } })),
       readBytes: vi.fn(async () => ({ ok: true as const, value: { data: [...new TextEncoder().encode('<svg/>')] } })),
@@ -394,13 +396,13 @@ it.each(['darwin', 'win32'])('captures each completed destination in its %s toas
     actions.push(action)
   }
   await actions[0]!.run()
-  expect(h.remote.session.openWorkspacePath).toHaveBeenLastCalledWith({ path: '/downloads/original.png', action: 'reveal' }, expect.any(AbortSignal))
+  expect(h.remote.desktopFiles.open).toHaveBeenLastCalledWith({ path: '/downloads/original.png', action: 'reveal' }, expect.any(AbortSignal))
   await actions[1]!.run()
-  expect(h.remote.session.openWorkspacePath).toHaveBeenLastCalledWith({ path: '/elsewhere/renamed.png', action: 'reveal' }, expect.any(AbortSignal))
+  expect(h.remote.desktopFiles.open).toHaveBeenLastCalledWith({ path: '/elsewhere/renamed.png', action: 'reveal' }, expect.any(AbortSignal))
   expect((await h.resolve(image)).source.getSnapshot().filter(item => item.id.endsWith('/reveal'))).toMatchObject([
     { id: 'open-in-app.image/reveal', disabled: true },
   ])
-  h.remote.session.openWorkspacePath.mockResolvedValueOnce({ ok: false } as never)
+  h.remote.desktopFiles.open.mockResolvedValueOnce({ ok: false } as never)
   await expect(actions[1]!.run()).rejects.toThrow('File location unavailable')
   expect(actions[1]!.failureLabel).toBe('path.revealError')
 })
@@ -474,4 +476,25 @@ it('keeps remote preview, original-byte save and raw path copy without exposing 
   const image = (await h.resolve({ kind: 'image', value: { sessionId, path: 'file.svg', url: 'https://fixture/image.svg' } })).source.getSnapshot()
   expect(image.some(row => row.id === 'open-in-app.image/reveal')).toBe(false)
   expect(h.remote.session.openWorkspacePath).not.toHaveBeenCalled()
+})
+
+it('copies links where the async Clipboard API is missing and reports a refused copy', async () => {
+  const h = await boot()
+  // LAN HTTP pages are insecure contexts, which omit navigator.clipboard.
+  vi.stubGlobal('navigator', {})
+  const selected: (string | undefined)[] = []
+  const exec = vi.fn(() => { selected.push(document.querySelector<HTMLTextAreaElement>('textarea[readonly]')?.value); return true })
+  Object.defineProperty(document, 'execCommand', { configurable: true, value: exec })
+  onTestFinished(() => { Reflect.deleteProperty(document, 'execCommand') })
+  const target = { kind: 'url', value: { sessionId, url: 'https://example.com/page' } } as const
+  const menu = await h.resolve(target)
+  // The fallback copies within the selecting gesture, before any await.
+  menu.select('open-in-app.url/copy')
+  expect(exec).toHaveBeenCalledWith('copy')
+  expect(selected).toEqual([target.value.url])
+  await vi.waitFor(() => { expect(h.notify).toHaveBeenLastCalledWith('menu.copied', true) })
+  exec.mockReturnValue(false)
+  await h.choose(target, 'open-in-app.url/copy')
+  await vi.waitFor(() => { expect(h.notify).toHaveBeenLastCalledWith('menu.copyFailed', false) })
+  expect(h.failure).not.toHaveBeenCalled()
 })

@@ -7,7 +7,9 @@ import { Context } from '@deepseek-ai/cordis'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import { FsTargetKey, FsVersion } from '@deepseek-ai/dsh-fs'
 import { LocalFileSystem } from '@deepseek-ai/dsh-fs-local'
-import SessionStore, { type SessionExecutionTarget } from '@deepseek-ai/dsh-session'
+import SessionStore from '@deepseek-ai/dsh-session-store'
+import { createLiveSession, MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
+import { buildSessionHeader, type SessionExecutionTarget } from '@deepseek-ai/dsh-session'
 import type {} from '@deepseek-ai/dsh-session-persistence'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { sessionFileAddress } from '@deepseek-ai/dsh-util-workspace-path'
@@ -32,8 +34,10 @@ async function fixture() {
   onTestFinished(async () => { await ctx.fiber.dispose(); await rm(root, { recursive: true, force: true }) })
   await ctx.plugin(LocalFileSystem, { cwd: root })
   await ctx.plugin(SessionStore)
+  await ctx.plugin(MemorySessionDataService)
   const id = brandString<SessionId>('file-drag-test')
-  ctx.sessions.create(id, { meta: { cwd: root, origin: 'subagent' } })
+  await createLiveSession(ctx, { id, meta: { cwd: root, origin: 'subagent' } })
+  // Hemi fork: the scope fixture keeps the Session's execution reference, which the remote cases below exercise.
   provideWorkspaceFileScopes(ctx, root)
   const path = join(root, '报告.pdf')
   const bytes = Buffer.from('%PDF-1.4\n原始内容\n%%EOF')
@@ -52,15 +56,18 @@ async function remoteFixture(cold: boolean, mapping: (hostPath: string) => strin
   onTestFinished(async () => { await ctx.fiber.dispose(); await rm(root, { recursive: true, force: true }) })
   await ctx.plugin(LocalFileSystem, { cwd: root })
   await ctx.plugin(SessionStore)
+  await ctx.plugin(MemorySessionDataService)
   provideWorkspaceFileScopes(ctx, root)
   const path = join(root, 'share.png')
   await writeFile(path, Buffer.from('host-private-bytes'))
   const remoteBytes = new TextEncoder().encode('remote-authoritative-bytes')
   const id = brandString<SessionId>('file-drag-remote')
+  const meta = { cwd: root, executionTarget: remoteTarget }
   if (cold) {
-    const header = ctx.sessions.prepare(id, { meta: { cwd: root, executionTarget: remoteTarget } }).header
+    // A cold Session is not live: only the stored header names it.
+    const header = buildSessionHeader(id, meta)
     ctx.provide('sessionPersistence', { stat: vi.fn(async () => ({ header })) } as never)
-  } else ctx.sessions.create(id, { meta: { cwd: root, executionTarget: remoteTarget } })
+  } else await createLiveSession(ctx, { id, meta })
   const label = Symbol('remote filesystem')
   const remote = ctx.isolate('fs', label)
   const fs = {

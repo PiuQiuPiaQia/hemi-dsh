@@ -81,7 +81,7 @@ it('keeps shared account controls available when native account navigation is hi
   vi.stubGlobal(CONTACT_CONFIG_GLOBAL, { showSettingsSection: false, showLauncher: false })
   const c = await start()
   await c.mock.streams.opened('account/watch', 1)
-  c.mock.streams.push('account/watch', stored)
+  c.mock.streams.push('account/watch', { type: 'snapshot', state: stored })
   const injected: object = c.ctx.slots.entries('settings.models.sign-in')[0]!.inject!()
   const shared = injected as AccountSectionInjected
   await vi.waitFor(() => { expect(shared.hooks.account.getSnapshot().view?.status).toBe('credential-stored') })
@@ -698,10 +698,11 @@ it('keeps provider authorization local without global onboarding or default-mode
   await actions.start()
   expect(openExternal).toHaveBeenCalledExactlyOnceWith('https://platform.deepseek.com/dsh/authorize?theme=light')
   expect(c.ctx.slots.entries('shell.overlay').some(entry => entry.options.id === 'desktop-onboarding')).toBe(false)
-  c.mock.streams.push('account/watch', { ...stored, attempt: { id: attempt.id, phase: 'succeeded' } })
+  c.mock.streams.push('account/watch', { type: 'snapshot', state: { ...stored, attempt: { id: attempt.id, phase: 'succeeded' } } })
   await vi.waitFor(() => { expect(actions.hooks.account.getSnapshot().view?.status).toBe('credential-stored') })
-  expect(c.mock.remote.session.initializeDefaultModel).not.toHaveBeenCalled()
-  c.mock.streams.push('account/watch', view)
+  // Hemi fork: default-model initialization moved to the models Remote; a local provider login never triggers it.
+  expect(c.mock.remote.models.initializeDefaultModel).not.toHaveBeenCalled()
+  c.mock.streams.push('account/watch', { type: 'snapshot', state: view })
   await vi.waitFor(() => { expect(actions.hooks.account.getSnapshot().view?.status).toBe('signed-out') })
   expect(c.ctx.slots.entries('shell.overlay').some(entry => entry.options.id === 'desktop-onboarding')).toBe(false)
 }, 60_000)

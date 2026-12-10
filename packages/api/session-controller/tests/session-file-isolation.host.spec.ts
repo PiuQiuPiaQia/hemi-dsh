@@ -3,8 +3,10 @@ import { mkdtemp, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Context } from '@deepseek-ai/cordis'
-import SessionStore, { SessionId, type SessionExecutionTarget } from '@deepseek-ai/dsh-session'
+import { createLiveSession, MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
+import { buildSessionHeader, type SessionExecutionTarget, type SessionId } from '@deepseek-ai/dsh-session'
 import { brandString } from '@deepseek-ai/dsh-brand'
+import SessionStore from '@deepseek-ai/dsh-session-store'
 import { FsTargetKey, FsVersion } from '@deepseek-ai/dsh-fs'
 import { LocalFileSystem } from '@deepseek-ai/dsh-fs-local'
 import { expect, it, onTestFinished, vi } from 'vitest'
@@ -16,17 +18,18 @@ async function fixture(cold = false) {
   const ctx = new Context()
   onTestFinished(async () => { await ctx.fiber.dispose(); await rm(root, { recursive: true, force: true }) })
   await ctx.plugin(SessionStore)
+  await ctx.plugin(MemorySessionDataService)
   await ctx.plugin(LocalFileSystem, { cwd: root })
   const path = join(root, 'same.png')
   await writeFile(path, 'Host-private-content')
   const target: SessionExecutionTarget = {
     provider: brandString<SessionExecutionTarget['provider']>('session-files'), id: brandString<SessionExecutionTarget['id']>('target'),
   }
-  const id = SessionId('remote-files')
+  const id = brandString<SessionId>('remote-files')
   if (cold) {
-    const header = ctx.sessions.prepare(id, { meta: { cwd: root, executionTarget: target } }).header
+    const header = buildSessionHeader(id, { cwd: root, executionTarget: target })
     ctx.provide('sessionPersistence', { stat: vi.fn(async () => ({ header })) } as never)
-  } else ctx.sessions.create(id, { meta: { cwd: root, executionTarget: target } })
+  } else await createLiveSession(ctx, { id, meta: { cwd: root, executionTarget: target } })
   const label = Symbol('remote filesystem')
   const remote = ctx.isolate('fs', label)
   const bytes = new TextEncoder().encode('remote-image')
@@ -91,7 +94,7 @@ it('never hands a Session target path to native open, reveal or association quer
   const openPath = vi.fn(async () => {})
   const revealPath = vi.fn(async () => {})
   const fileApplications = vi.fn(async () => [])
-  const controller = new SessionController(f.ctx, { nativeOpen: true }, { openPath, revealPath, fileApplications })
+  const controller = new SessionController(f.ctx, {}, { openPath, revealPath, fileApplications })
   const request = { sessionId: f.id, path: f.path }
   const signal = new AbortController().signal
   const hostResolve = vi.spyOn(f.ctx.fs, 'resolve')

@@ -3,7 +3,10 @@ import { mkdtemp, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { Context } from '@deepseek-ai/cordis'
-import SessionStore, { SessionId, type SessionExecutionTarget } from '@deepseek-ai/dsh-session'
+import SessionStore from '@deepseek-ai/dsh-session-store'
+import { buildSessionHeader, type SessionExecutionTarget, type SessionId } from '@deepseek-ai/dsh-session'
+import { brandString } from '@deepseek-ai/dsh-brand'
+import { createLiveSession, MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
 import { FsTargetKey, FsVersion } from '@deepseek-ai/dsh-fs'
 import { LocalFileSystem } from '@deepseek-ai/dsh-fs-local'
 import SessionController from '@deepseek-ai/dsh-api-session-controller'
@@ -19,25 +22,27 @@ async function fixture(route: 'present' | 'changes', cold: boolean) {
   const file = join(root, 'same.txt')
   await writeFile(file, 'Host-private-content')
   await ctx.plugin(SessionStore)
+  await ctx.plugin(MemorySessionDataService)
   await ctx.plugin(LocalFileSystem, { cwd: root })
   // A live Session's scope root comes from the sandbox policy, as for the workspace file service's own callers.
   ctx.provide('sandboxPolicy', { workspaceRoot: root, resolve: () => ({ workspaceRoot: root }) } as never)
-  const id = SessionId('viewed')
+  const id = brandString<SessionId>('viewed')
   const target: SessionExecutionTarget = { provider: 'delivery-target' as SessionExecutionTarget['provider'], id: 'remote' as SessionExecutionTarget['id'] }
-  const options = { meta: { cwd: root, executionTarget: target } }
-  const session = cold ? ctx.sessions.prepare(id, options) : ctx.sessions.create(id, options)
-  if (cold) ctx.provide('sessionPersistence', { stat: async () => ({ header: session.header }) } as never)
-  ctx.provide('sessionQuery', { readEvent: async () => ({ session: session.header,
+  const meta = { cwd: root, executionTarget: target }
+  const header = cold ? buildSessionHeader(id, meta) : (await createLiveSession(ctx, { id, meta })).header
+  if (cold) ctx.provide('sessionPersistence', { stat: async () => ({ header }) } as never)
+  ctx.provide('sessionQuery', { readEvent: async () => ({ session: header,
     target: { type: 'deliverables/presented', data: { turn: 1, callId: 'delivery', files: [{ path: file }] } } }) } as never)
   ctx.provide('workspaceChanges', { summary: () => ({ cwd: root, files: [{ path: file }] }) } as never)
   new WorkspaceFiles(ctx, {
+    nativeOpen: true,
     maxBytes: 1024, maxFileBytes: 1024, maxLines: 100, maxEntries: 100,
     search: { maxResults: 100, maxEntries: 1000, graceMs: 3000, timeoutMs: 30000, stderrMaxBytes: 65536 },
   })
   const openPath = vi.fn(async () => {})
   const revealPath = vi.fn(async () => {})
   const fileApplications = vi.fn(async () => [])
-  new SessionController(ctx, { nativeOpen: true }, { openPath, revealPath, fileApplications })
+  new SessionController(ctx, {}, { openPath, revealPath, fileApplications })
   const label = Symbol('remote filesystem')
   const fs = {
     resolve: vi.fn(async (path: string, options?: { cwd?: string }) => {

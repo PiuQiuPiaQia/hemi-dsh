@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
 import { expect, it, onTestFinished } from 'vitest'
 import type { SessionRequestId } from '@deepseek-ai/dsh-api-session-controller/types'
+import type {} from '@deepseek-ai/dsh-api-settings-controller'
 import { LlmAdapter } from '@deepseek-ai/dsh-llm'
 import type { GenerateOptions, StreamChunk } from '@deepseek-ai/dsh-llm'
 import type {} from '@deepseek-ai/dsh-hemi-model-settings'
@@ -84,7 +85,7 @@ it('opens the generic introduction and connection settings without a DeepSeek ac
   expect(await connections.getByRole('region', { name: 'DeepSeek', exact: true }).count()).toBe(0)
   expect(scaffold.ctx.hemiModelSettings.desktopWelcome()).toEqual({ enabled: true, completed: true })
   const created = await scaffold.ctx.sessionController.create({})
-  const catalog = await scaffold.ctx.sessionController.modelCatalog()
+  const catalog = await scaffold.ctx.modelController.catalog()
   expect(catalog.default).toBeNull()
   const admitted: string[] = []
   const stopObserving = scaffold.ctx.on('session/event', (session, event) => {

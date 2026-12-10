@@ -2,16 +2,19 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { setImmediate as immediate } from 'node:timers/promises'
 import { createScope } from '@deepseek-ai/dsh-scope'
 import AgentRegistry, { assembleContextFor } from '@deepseek-ai/dsh-agent'
-import SessionStore, { SessionId } from '@deepseek-ai/dsh-session'
+import { SessionId } from '@deepseek-ai/dsh-session'
 import type { ExecutionProviderId, ExecutionTargetId } from '@deepseek-ai/dsh-session'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import { entryListProblem } from '../src/index.ts'
 import { currentKey, harness, declare, contribution, agentOn, liveRegistries, plugin } from './harness.ts'
 import { omitsGeneratedPage } from '../../../settings/settings/tests/live-config.ts'
 import Loader from '@deepseek-ai/cordis-plugin-loader'
+import PersistedSessionDataService from '@deepseek-ai/dsh-session-data-persisted'
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
 import AgentPresets from '../src/index.ts'
 import { Context } from '@deepseek-ai/cordis'
+import SessionStore from '@deepseek-ai/dsh-session-store'
+import { createLiveSession } from '@deepseek-ai/dsh-agent-loop-testkit'
 
 declare module '@deepseek-ai/cordis' {
   interface Context {
@@ -428,6 +431,7 @@ it('mounts without a default and fails only a caller that names no preset', asyn
   const ctx = new Context()
   contexts.push(ctx)
   await ctx.plugin(Loader)
+  await ctx.plugin(PersistedSessionDataService)
   await ctx.plugin(SessionProjectionRegistry)
   await ctx.plugin(SessionStore)
   await ctx.plugin(AgentRegistry)
@@ -435,7 +439,7 @@ it('mounts without a default and fails only a caller that names no preset', asyn
 
   expect(ctx.agentPresets.defaultId).toBeUndefined()
   expect(await ctx.agentPresets.list()).toEqual([])
-  const session = ctx.sessions.create(brandString<SessionId>('no-default'), { meta: { agentPreset: 'recorded' } })
+  const session = await createLiveSession(ctx, { id: brandString<SessionId>('no-default'), meta: { agentPreset: 'recorded' } })
   expect(ctx.agentPresets.presetForSession(session)).toBe('recorded')
   for (const request of [() => ctx.agentPresets.resolve(), () => ctx.agentPresets.acquireScope()]) {
     await expect(request()).rejects.toMatchObject({ code: 'agent-preset/no-default', details: { available: [] } })
@@ -445,6 +449,7 @@ it('mounts without a default and fails only a caller that names no preset', asyn
 
 it('keeps its own instance off the generated Settings pages', () => omitsGeneratedPage(async (ctx) => {
   await ctx.plugin(Loader)
+  await ctx.plugin(PersistedSessionDataService)
   await ctx.plugin(SessionProjectionRegistry)
   await ctx.plugin(AgentRegistry)
   return ctx.plugin(AgentPresets, { default: 'standard' })

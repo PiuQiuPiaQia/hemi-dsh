@@ -144,7 +144,7 @@ function harness(options: {
   // the common copy the production locale plugin registers.
   const ctx = {
     locale: { bind: () => makeTranslate(commonEn) },
-    remote: { ...face, session: { initializeDefaultModel: async () => ({ ok: true, value: undefined }) } },
+    remote: { ...face, models: { initializeDefaultModel: async () => ({ ok: true, value: undefined }) } },
   } as never
   const operations = createModelsOperations(ctx)
   const controller = new ModelsSettingsStore(ctx, settingsSchema, new SettingsDescribeMirror(ctx))

@@ -1,10 +1,11 @@
 import { Context } from '@deepseek-ai/cordis'
+import { brandString } from '@deepseek-ai/dsh-brand'
 import AgentLoop from '@deepseek-ai/dsh-agent-loop'
-import { mountAgentLoopTestDependencies } from '@deepseek-ai/dsh-agent-loop-testkit'
+import { createUnpublishedSession, MemorySessionDataService, mountAgentLoopTestDependencies } from '@deepseek-ai/dsh-agent-loop-testkit'
 import BasicCompactionEngine from '@deepseek-ai/dsh-compaction-basic'
 import { CONTEXT_WINDOW_EXCEEDED_CODE, createUserMessage } from '@deepseek-ai/dsh-llm'
 import type { LlmResolvedModelInfo, StreamChunk } from '@deepseek-ai/dsh-llm'
-import { Session, SessionId } from '@deepseek-ai/dsh-session'
+import type { SessionId } from '@deepseek-ai/dsh-session'
 import TokenMeter from '@deepseek-ai/dsh-token-meter'
 import { expect, it } from 'vitest'
 import * as OverflowCompaction from '../src/overflow-compaction.ts'
@@ -30,6 +31,8 @@ it('retains a committed segment when the next summary exceeds its window', async
     textResponse('Continued.'),
   ])
   const ctx = new Context()
+  // The seed history is an unpublished Memory fixture so the loop's persisted `sessionData` provider stays untouched.
+  const fixtureCtx = new Context()
   try {
     await mountAgentLoopTestDependencies(ctx)
     await ctx.plugin(AgentLoop, { agents: [] })
@@ -41,7 +44,8 @@ it('retains a committed segment when the next summary exceeds its window', async
     })
     await ctx.plugin(OverflowCompaction, { maxAttempts: 2 })
 
-    const history = Session.create(SessionId('history'))
+    await fixtureCtx.plugin(MemorySessionDataService)
+    const history = await createUnpublishedSession(fixtureCtx, { id: brandString<SessionId>('history') })
     history.append('turn/start', { turn: 1 })
     const seed = [0, 1, 2, 3].map(index => history.append('user/message', createUserMessage({
       content: [{ type: 'text', text: `History ${index}: ${'work done '.repeat(260)}` }],
@@ -49,7 +53,7 @@ it('retains a committed segment when the next summary exceeds its window', async
     }), { surfaceOp: 'append' }))
     history.append('turn/end', { turn: 1, reason: { kind: 'completed' } })
     const { agent } = await ctx.agentLoop.createAgent(ctx, {
-      sessionId: SessionId('overflow-recovery'),
+      sessionId: brandString<SessionId>('overflow-recovery'),
       seed: history.snapshotEvents(),
       agentOptions: { provider: 'mock', model: 'conversation' },
     })
@@ -73,5 +77,6 @@ it('retains a committed segment when the next summary exceeds its window', async
     expect(events.at(-1)).toMatchObject({ type: 'turn/end', data: { reason: { kind: 'completed' } } })
   } finally {
     await ctx.fiber.dispose()
+    await fixtureCtx.fiber.dispose()
   }
 })

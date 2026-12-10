@@ -177,10 +177,10 @@ export function WorkspacePickFlow({
   // so only a genuinely empty surface counts as empty.
   const menuIsEmpty = !pinAdd && addEntries.length === 0 && !additionalActionsAvailable
 
-  const closeModal = (): void => {
+  const closeModal = useCallback((): void => {
     setErrorOpen(false)
     setModalError(null)
-  }
+  }, [])
 
   /** Adopt a picked directory; failures land in the folder-error dialog (Choose again reopens the flow). */
   const adoptDirectory = (path: string): Promise<void> =>
@@ -232,13 +232,13 @@ export function WorkspacePickFlow({
     },
   }
 
-  const handleSelect = (id: string): void => {
+  const handleSelect = useCallback((id: string): void => {
     if (id === ADD_WORKSPACE) {
       openDirectoryFlow()
       return
     }
     onPick(id as WorkspaceId)
-  }
+  }, [onPick, openDirectoryFlow])
 
   const dismissAdditionalAction = (): void => {
     onClose()

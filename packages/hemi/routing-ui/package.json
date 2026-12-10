@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-hemi-routing-ui",
   "description": "Hemi model routing: session mode controls and main/role model configuration",
-  "version": "0.2.3-alpha.3",
+  "version": "0.2.3-alpha.4",
   "publishConfig": {
     "access": "public"
   },
@@ -84,6 +84,7 @@
     "zod": "^4.4.3",
     "@deepseek-ai/dsh-hemi-model-settings-ui": "workspace:*",
     "clsx": "^2.1.1",
-    "@deepseek-ai/dsh-util-text-search": "workspace:*"
+    "@deepseek-ai/dsh-util-text-search": "workspace:*",
+    "@deepseek-ai/dsh-api-settings-controller": "workspace:*"
   }
 }

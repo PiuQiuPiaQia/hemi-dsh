@@ -56,8 +56,10 @@ it('persists an explicit choice before holding the assertion and releases it aft
   const f = await fixture('{"updates":{"channel":"nightly"},"keep":true}')
   await f.keepAwake.load()
   expect(await f.keepAwake.set(true)).toEqual({ enabled: true })
+  // Hemi fork: the document's first versioned write migrates a legacy document and resets nightly to stable; the
+  // keep-awake choice persists with it.
   expect(JSON.parse(await readFile(f.path, 'utf8'))).toEqual({
-    updates: { channel: 'nightly' }, keep: true, keepAwake: { enabled: true }, version: DESKTOP_SETTINGS_VERSION,
+    updates: { channel: 'stable' }, keep: true, keepAwake: { enabled: true }, version: DESKTOP_SETTINGS_VERSION,
   })
   expect(powerSaveBlocker.start).toHaveBeenCalledWith('prevent-app-suspension')
   expect(powerSaveBlocker.stop).not.toHaveBeenCalled()

@@ -33,10 +33,16 @@ const modeDescriptor: InvocationDescriptor = {
   result: { mode: 'strict', typeSymbol: '@fixture#Void', create: () => z.void() },
 }
 const catalogDescriptor: InvocationDescriptor = {
-  id: '@fixture/catalog#session/modelCatalog',
-  service: 'session', namespace: 'session', method: 'modelCatalog',
+  id: '@fixture/catalog#models/catalog',
+  service: 'models', namespace: 'models', method: 'catalog',
   invocation: { kind: 'direct' }, parameters: [],
   result: { mode: 'strict', typeSymbol: '@fixture#Catalog', create: () => z.unknown() },
+}
+// The mount also reads Session usage projections, so the fixture mounts that namespace beside the catalog.
+const sessionDescriptor: InvocationDescriptor = {
+  id: '@fixture/session#session/projections', service: 'session', namespace: 'session', method: 'projections',
+  invocation: { kind: 'direct' }, parameters: [],
+  result: { mode: 'strict', typeSymbol: '@fixture#Projections', create: () => z.unknown() },
 }
 const routingContribution = { package: '@fixture/routing', descriptors: [modeDescriptor] }
 
@@ -70,7 +76,7 @@ async function bench() {
     reconnect: () => {}, registerGenerationSource: () => () => {}, start: () => ({ stop: () => {} }),
     rpc: {
       call: async (_channel, endpoint, payload) => {
-        if (endpoint === 'session/modelCatalog') return modelCatalog()
+        if (endpoint === 'models/catalog') return modelCatalog()
         if (endpoint === 'hemiRoutingSettings/setEnabled') {
           const { args } = z.object({ args: z.object({ agentId: z.string(), enabled: z.boolean() }) }).parse(payload)
           return setEnabled(SessionId(args.agentId), args.enabled)
@@ -81,7 +87,7 @@ async function bench() {
     },
   } satisfies ConnectionHandle)
   await ctx.plugin({ inject: remoteInject, apply: mountRemote })
-  await ctx.remote.$mount({ package: '@fixture/catalog', descriptors: [catalogDescriptor] })
+  await ctx.remote.$mount({ package: '@fixture/catalog', descriptors: [catalogDescriptor, sessionDescriptor] })
   expect(ctx.get('remote.hemiRoutingSettings')).toBeUndefined()
   const declare = () => ctx.slots.register({ name: 'root', children: {
     'shell.overlay': { kind: 'list', scope: 'root' },
@@ -91,7 +97,8 @@ async function bench() {
     'conversation.input.model.label': { kind: 'single', scope: 'session', inline: true },
   } } as never, () => null)
   const collapse = declare()
-  const fiber = ctx.plugin({ inject: ['slots', 'locale', 'configForms', 'remote', 'remote.session'], apply: scope => mountRouting(scope, routingContribution) })
+  const inject = ['slots', 'locale', 'configForms', 'remote', 'remote.session', 'remote.models']
+  const fiber = ctx.plugin({ inject, apply: scope => mountRouting(scope, routingContribution) })
   await fiber.await()
   expect(ctx.get('remote.hemiRoutingSettings')).toBeDefined()
   return { ctx, fiber, form, get, modelCatalog, setEnabled, collapse, declare, directory, directoryFor }

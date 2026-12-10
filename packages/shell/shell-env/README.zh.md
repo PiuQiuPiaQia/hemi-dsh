@@ -29,7 +29,7 @@ kind: "package-reference"
 
 ### 每次 shell 调用都会收到什么
 
-每次调用都会收到 `DSH_SHELL=1`；agent 调用还会收到 `DSH_SESSION_ID`，启动器提供 profile 时再加入 `DSH_PROFILE`。不在单可执行文件应用中运行时，每次调用还会收到 `DSH_NODE_EXECUTABLE`，即运行 Harness 的可执行文件的绝对路径。Desktop 下它是 Electron 可执行文件：只有设置 `ELECTRON_RUN_AS_NODE=1` 时它才以 Node 方式运行脚本，其 Node 文件 API 能读取普通工具打不开的 `app.asar` 归档内条目。启动器提供了 profile 上下文时，每次调用还会收到 `DSH_INSTALL_DIR`（作为安装锚点的 `@deepseek-ai/dsh` 包的绝对目录，随包发布的 `docs/` 与 `src/` 位于其中）。部署默认环境中的执行会收到 `DSH_HOME`（Harness 主目录绝对路径），存在 profile 时还收到 `DSH_PROFILE_DIR`（其绝对目录；其 `node_modules` 只存放 profile 自行安装的包，Harness 自带组合包从 dsh 安装目录解析）。Session 带显式执行目标时省略这两个目录变量；注册表不猜测替代路径。
+每次调用都会收到 `DSH_SHELL=1`；agent 调用还会收到 `DSH_SESSION_ID`，启动器提供 profile 时再加入 `DSH_PROFILE`。不在单可执行文件应用中运行时，每次调用还会收到 `DSH_NODE_EXECUTABLE`，即运行 Harness 的可执行文件的绝对路径。Desktop 下它是 Electron 可执行文件：只有设置 `ELECTRON_RUN_AS_NODE=1` 时它才以 Node 方式运行脚本，其 Node 文件 API 能读取普通工具打不开的 `app.asar` 归档内条目。启动器提供了 profile 上下文时，每次调用还会收到 `DSH_INSTALL_DIR`（作为安装锚点的 `@deepseek-ai/dsh` 包的绝对目录，随包发布的 `docs/` 与 `src/` 位于其中）。部署默认环境中的执行会收到 `DSH_HOME`（Harness 主目录绝对路径），存在 profile 时还收到 `DSH_PROFILE_DIR`（其绝对目录；其 `node_modules` 只存放 profile 自行安装的包，Harness 自带组合包从 dsh 安装目录解析）。Session 带显式执行目标时省略全部部署本地变量，即 `DSH_HOME`、`DSH_PROFILE_DIR`、`DSH_INSTALL_DIR` 与 `DSH_NODE_EXECUTABLE`；注册表不猜测替代路径。
 
 ### 添加你自己的环境事实
 

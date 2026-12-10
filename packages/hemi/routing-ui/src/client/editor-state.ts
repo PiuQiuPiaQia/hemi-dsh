@@ -1,6 +1,6 @@
 /** Editor-owned catalog loading and revision-fenced, single-field route writes. */
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
-import type { ModelCatalog } from '@deepseek-ai/dsh-api-session-controller/types'
+import type { ModelCatalog } from '@deepseek-ai/dsh-api-settings-controller/types'
 import { userErrorMessage } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { ConfigForm } from '@deepseek-ai/dsh-client-ui-settings/client'

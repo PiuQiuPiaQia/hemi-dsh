@@ -4,8 +4,9 @@
  * @module @deepseek-ai/dsh-file-reference
  */
 
-import { Service, type Context } from '@deepseek-ai/cordis'
+import { type Context } from '@deepseek-ai/cordis'
 import type { Agent } from '@deepseek-ai/dsh-agent'
+import { Remote, RemoteError, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
 
 import type { FileReferenceCandidate } from './types.ts'
 
@@ -21,6 +22,14 @@ declare module '@deepseek-ai/cordis' {
   }
 }
 
+// Hemi fork: the seam owns its Remote namespace, so its refusal code is declared here.
+declare module '@deepseek-ai/dsh-typert-protocol' {
+  interface RemoteErrorDetailsMap {
+    /** The composed file-reference provider cannot search this execution environment. */
+    'file-reference/unsupported-environment': Record<string, never>
+  }
+}
+
 // Hemi fork: local-only discovery must refuse an explicit execution environment before Host I/O.
 /** The selected provider cannot enumerate files in this execution environment. */
 export class FileReferenceEnvironmentUnsupportedError extends Error {
@@ -33,8 +42,11 @@ export class FileReferenceEnvironmentUnsupportedError extends Error {
   }
 }
 
-/** Host capability for cancellable file-reference discovery. */
-export abstract class FileReferenceService extends Service {
+/**
+ * Host capability for cancellable file-reference discovery. The seam owns the
+ * `fileReferences` Remote namespace, so every provider exports it.
+ */
+export abstract class FileReferenceService extends TypertRemoteService {
   constructor(ctx: Context) {
     super(ctx, 'fileReferences')
   }
@@ -51,6 +63,30 @@ export abstract class FileReferenceService extends Service {
     query: string,
     signal: AbortSignal,
   ): Promise<FileReferenceCandidate[]>
+
+  /**
+   * Remote face of {@link FileReferenceService.list}, exported as `fileReferences/list`.
+   * @param agent - target agent resolved from the Session identity on the wire.
+   * @param query - path text following `@` or `@"`.
+   * @param signal - caller cancellation.
+   * @returns deterministic path-only candidates from the active provider.
+   */
+  @Remote('list')
+  async remoteList(
+    agent: Agent,
+    query: string,
+    signal: AbortSignal,
+  ): Promise<FileReferenceCandidate[]> {
+    // Hemi fork: local-only discovery refuses an explicit execution environment before Host I/O.
+    try { return await this.list(agent, query, signal) }
+    catch (cause: unknown) {
+      if (cause instanceof FileReferenceEnvironmentUnsupportedError) {
+        throw new RemoteError('file-reference/unsupported-environment',
+          'File suggestions are unavailable in this execution environment; enter the remote file path directly', {}, { cause })
+      }
+      throw cause
+    }
+  }
 }
 
 export default FileReferenceService

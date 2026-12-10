@@ -1,6 +1,6 @@
 import { expect, it, onTestFinished, vi } from 'vitest'
 import { stubConfigForm, makeTranslate } from '@deepseek-ai/dsh-client-test-runtime'
-import type { ModelCatalog } from '@deepseek-ai/dsh-api-session-controller/types'
+import type { ModelCatalog } from '@deepseek-ai/dsh-api-settings-controller/types'
 import { RemoteError } from '@deepseek-ai/dsh-typert-protocol'
 import { zh as commonZh } from '@deepseek-ai/dsh-client-locale/src/locales/zh.ts'
 import { createRoutingEditor } from '../src/client/editor-state.ts'
@@ -125,7 +125,7 @@ it('deduplicates catalog reads and supports retries with visible partial failure
   load.mockRejectedValueOnce('still offline')
   b.refreshCatalog()
   await vi.waitFor(() => { expect(b.hooks.routingCatalog.getSnapshot().error).toBe(unknownSummary) })
-  load.mockRejectedValueOnce(new RemoteError('gateway/context-unavailable', 'private session detail', { endpoint: 'session/modelCatalog' }))
+  load.mockRejectedValueOnce(new RemoteError('gateway/context-unavailable', 'private session detail', { endpoint: 'models/catalog' }))
   b.refreshCatalog()
   await vi.waitFor(() => { expect(b.hooks.routingCatalog.getSnapshot().error).toBe(unavailableSummary) })
   load.mockResolvedValueOnce({ ...catalog, failures: [{ id: 'missing', name: 'Missing provider', message: 'offline' }] })

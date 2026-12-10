@@ -88,7 +88,8 @@ function registerRouting(ctx: Context): void {
   })
   const form = ctx.configForms.get<RoutingConfig>(ROUTING_NS)
   const editor = createRoutingEditor(form, async () => {
-    const response = await ctx.remote.session.modelCatalog()
+    // Hemi fork: the deployment model catalog moved to the models Remote; the native session entry is gone.
+    const response = await ctx.remote.models.catalog()
     if (!response.ok) throw response.error
     return response.value
   }, t)

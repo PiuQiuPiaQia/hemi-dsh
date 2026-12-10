@@ -194,7 +194,7 @@ it('reports a committed write when lock cleanup fails, without claiming rollback
   expect(JSON.parse(await readFile(file.path, 'utf8'))).toEqual({ version: '1', updates: { channel: 'stable' } })
 })
 
-it.each(['nightly', 'stable'])('accepts the same channel at the IPC and file boundaries: %s', async (channel) => {
+it.each(['nightly', 'stable', 'develop'])('accepts the same channel at the IPC and file boundaries: %s', async (channel) => {
   const { file } = await fixture(JSON.stringify({ version: '1', updates: { channel } }))
   expect(isDesktopUpdateChannel(channel)).toBe(true)
   expect(await file.read()).toMatchObject({ kind: 'ready', fields: { updates: { channel: { kind: 'valid', value: channel } } } })
@@ -258,7 +258,7 @@ it('accepts the new channel and persists a warning after a real write with faile
     if (path === `${file.path}.lock`) throw new Error('injected lock removal failure')
     return original(path, options)
   })
-  await expect(settings.save('stable')).resolves.toBeUndefined()
+  await expect(settings.save('stable', true)).resolves.toBeUndefined()
   expect(JSON.parse(await readFile(file.path, 'utf8'))).toEqual({
     version: '1',
     updates: { channel: 'stable', channelUnlocked: true },
@@ -280,7 +280,7 @@ it.each([false, true])('leaves an uncertain write for explicit recovery, committ
     throw new Error('injected uncertain completion')
   })
   const read = vi.spyOn(DesktopSettingsFile.prototype, 'read')
-  await expect(settings.save('stable')).rejects.toMatchObject({ problem: { effect: 'unknown' } })
+  await expect(settings.save('stable', true)).rejects.toMatchObject({ problem: { effect: 'unknown' } })
   expect(write).toHaveBeenCalledTimes(1)
   expect(read).toHaveBeenCalledTimes(1)
   expect(JSON.parse(await readFile(file.path, 'utf8'))).toEqual({
@@ -302,8 +302,10 @@ it('keeps the keep-awake section independent from updates fields and unknown fie
     keepAwake: { enabled: { kind: 'invalid', error: { problem: { kind: 'invalid', reason: 'field', field: 'enabled' } } } },
   } })
   await file.saveKeepAwake({ enabled: true })
+  // Hemi fork: the document's first versioned write migrates the legacy nightly channel to stable; unknown fields
+  // elsewhere in the document stay as they were, and the keep-awake section is saved on its own.
   expect(JSON.parse(await readFile(file.path, 'utf8'))).toEqual({ other: [1], version: '1', updates: {
-    channel: 'nightly', future: { x: 2 },
+    channel: 'stable', future: { x: 2 },
   }, keepAwake: { enabled: true } })
   await file.saveUpdates({ channel: 'stable' })
   expect(JSON.parse(await readFile(file.path, 'utf8'))).toEqual({ other: [1], version: '1', updates: {
@@ -318,4 +320,13 @@ it('validates the keep-awake choice at the IPC boundary like file loading', asyn
   expect(isDesktopKeepAwakeEnabled('yes')).toBe(false)
   expect(isDesktopKeepAwakeEnabled(undefined)).toBe(false)
   expect(await file.read()).toMatchObject({ kind: 'ready', fields: { keepAwake: { enabled: { kind: 'valid', value: true } } } })
+})
+
+it('discards historical unlock eligibility on any first versioned write', async () => {
+  const { file } = await fixture('{"updates":{"channel":"nightly","channelUnlocked":true,"allowTestAuthPopupWindow":"invalid"}}')
+  await file.initialize()
+  await file.saveUpdates({ allowTestAuthPopupWindow: false })
+  expect(JSON.parse(await readFile(file.path, 'utf8'))).toEqual({
+    version: '1', updates: { channel: 'stable', allowTestAuthPopupWindow: false },
+  })
 })

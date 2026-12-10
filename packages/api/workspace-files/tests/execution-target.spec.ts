@@ -6,7 +6,9 @@ import { join, relative, resolve } from 'node:path'
 import { Context } from '@deepseek-ai/cordis'
 import LocalFileSystem from '@deepseek-ai/dsh-fs-local'
 import type { FsTarget } from '@deepseek-ai/dsh-fs'
-import SessionStore, { isSessionExecutionTarget, SessionId } from '@deepseek-ai/dsh-session'
+import { isSessionExecutionTarget, type SessionId } from '@deepseek-ai/dsh-session'
+import { brandString } from '@deepseek-ai/dsh-brand'
+import SessionStore from '@deepseek-ai/dsh-session-store'
 import { WorkspaceFiles, type WorkspaceFileScope } from '../src/index.ts'
 import TypertRegistry from '@deepseek-ai/dsh-typert-registry'
 
@@ -70,7 +72,7 @@ async function fixture() {
   const withdraw = ctx.sessions.registerExecutionProvider(reference.provider, {
     acquire: async (_id, signal) => ({ realm: Symbol('remote'), signal, bind: base => base.isolate('fs', label), close: closed }),
   })
-  const scope: WorkspaceFileScope = { sessionId: SessionId('targeted'), workspaceRoot: namespace, executionTarget: reference }
+  const scope: WorkspaceFileScope = { sessionId: brandString<SessionId>('targeted'), workspaceRoot: namespace, executionTarget: reference }
   await ctx.plugin(TypertRegistry)
   await ctx.plugin(WorkspaceFiles, {
     maxBytes: 1024, maxFileBytes: 1024, maxLines: 100, maxEntries: 100,

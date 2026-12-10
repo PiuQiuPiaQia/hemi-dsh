@@ -5,7 +5,9 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { expect, it, onTestFinished } from 'vitest'
-import { Session, SessionId, SessionSeq, SESSION_FORMAT_VERSION } from '@deepseek-ai/dsh-session'
+import { MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
+import { SessionSeq, SESSION_FORMAT_VERSION, type SessionId } from '@deepseek-ai/dsh-session'
+import { Session } from '@deepseek-ai/dsh-session-store'
 import type { ExecutionProviderId, ExecutionTargetId, SessionHeader } from '@deepseek-ai/dsh-session'
 import * as JsonlPersistence from '../src/index.ts'
 import { logPath, type JsonlCompression } from '../src/format.ts'
@@ -27,16 +29,24 @@ async function fixture(compression: JsonlCompression) {
     const ctx = new Context()
     contexts.push(ctx)
     await ctx.plugin(JsonlPersistence, { root, compression })
+    await ctx.plugin(MemorySessionDataService)
     return ctx
   }
   return { root, open }
+}
+
+/** The fixture's Memory-backed `sessionData`, which rebuilds a Session from a decoded log. */
+function memoryDataOf(ctx: Context): MemorySessionDataService {
+  const provider = ctx.get('sessionData')
+  if (!(provider instanceof MemorySessionDataService)) throw new Error('fixture requires MemorySessionDataService')
+  return provider
 }
 
 it.each(['none', 'zstd'] as const)('cold-reads targeted and default Sessions without merging their execution identities: %s', async (compression: JsonlCompression) => {
   const { open } = await fixture(compression)
   const target = { provider: brandString<ExecutionProviderId>('ssh'), id: brandString<ExecutionTargetId>('folder-1') }
   const metadata: SessionHeader = {
-    version: SESSION_FORMAT_VERSION, id: SessionId('remote'), createdAt: 1, isSeeded: false,
+    version: SESSION_FORMAT_VERSION, id: brandString<SessionId>('remote'), createdAt: 1, isSeeded: false,
     cwd: '/same/project', executionTarget: target,
   }
   const first = await open()
@@ -48,10 +58,10 @@ it.each(['none', 'zstd'] as const)('cold-reads targeted and default Sessions wit
   await writer.flush()
   await writer.close()
   const { executionTarget: _target, ...localMetadata } = metadata
-  const local = await first.sessionPersistence.create({ ...localMetadata, id: SessionId('local') })
+  const local = await first.sessionPersistence.create({ ...localMetadata, id: brandString<SessionId>('local') })
   await local.flush()
   await local.close()
-  const empty = await first.sessionPersistence.create({ ...metadata, id: SessionId('remote-empty') })
+  const empty = await first.sessionPersistence.create({ ...metadata, id: brandString<SessionId>('remote-empty') })
   await empty.flush()
   await empty.close()
   await first.fiber.dispose()
@@ -59,16 +69,18 @@ it.each(['none', 'zstd'] as const)('cold-reads targeted and default Sessions wit
   const cold = await open()
   expect((await cold.sessionPersistence.stat(metadata.id))?.header.executionTarget).toEqual(target)
   const listed = await cold.sessionPersistence.list()
-  expect(listed.find(item => item.header.id === SessionId('local'))?.header.executionTarget).toBeUndefined()
+  expect(listed.find(item => item.header.id === brandString<SessionId>('local'))?.header.executionTarget).toBeUndefined()
   expect(listed.find(item => item.header.id === metadata.id)?.header.executionTarget).toEqual(target)
   const reader = await cold.sessionPersistence.open(metadata.id, 'read')
   const body = await reader.read()
-  const restored = Session.fromRestore(metadata.id, body.events, reader.header, reader.inheritedEventCount, body.eventState)
+  const restored = Session.fromData(memoryDataOf(cold).replayDecodedLog({
+    header: reader.header, events: body.events, inheritedEventCount: reader.inheritedEventCount, eventState: body.eventState,
+  }), { mode: 'restore' })
   expect(restored.header.executionTarget).toEqual(target)
   expect(Object.isFrozen(restored.header.executionTarget)).toBe(true)
   expect(body.events.map(event => event.type)).toEqual(['turn/start', 'turn/end'])
   await reader.close()
-  const emptyReader = await cold.sessionPersistence.open(SessionId('remote-empty'), 'write')
+  const emptyReader = await cold.sessionPersistence.open(brandString<SessionId>('remote-empty'), 'write')
   expect(emptyReader.header.executionTarget).toEqual(target)
   expect((await emptyReader.read()).events).toEqual([])
   await emptyReader.close()
@@ -79,7 +91,7 @@ it.each([['none', 'read'], ['none', 'write'], ['zstd', 'read'], ['zstd', 'write'
   async (compression, access) => {
     const { root, open } = await fixture(compression)
     for (const valid of [true, false]) {
-      const id = SessionId(valid ? 'valid-target-torn-tail' : 'invalid-target-torn-tail')
+      const id = brandString<SessionId>(valid ? 'valid-target-torn-tail' : 'invalid-target-torn-tail')
       const path = logPath(root, '/project', id, compression)
       const header = JSON.stringify({
         type: 'session', version: SESSION_FORMAT_VERSION, id, createdAt: 1, cwd: '/project',
