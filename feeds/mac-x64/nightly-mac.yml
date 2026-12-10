@@ -1,8 +1,8 @@
-version: 0.2.3-alpha.3.20261202.1
+version: 0.2.3-alpha.4.20261210.1
 files:
-  - url: https://github.com/PiuQiuPiaQia/hemi-dsh/releases/download/hemi-desktop-nightly-v0.2.3-alpha.3.20261202.1/hemi-dsh-0.2.3-alpha.3.20261202.1-mac-x64.zip
-    sha512: DPLpCTnYLvy9wC7+h+HA1wlBMVolSFv0T9+1UrzrqQ2PnNvb2ESTxDgU6vCwGxWbRe7djtfUS9rFVI/ZD1aY3w==
-    size: 394106174
-path: https://github.com/PiuQiuPiaQia/hemi-dsh/releases/download/hemi-desktop-nightly-v0.2.3-alpha.3.20261202.1/hemi-dsh-0.2.3-alpha.3.20261202.1-mac-x64.zip
-sha512: DPLpCTnYLvy9wC7+h+HA1wlBMVolSFv0T9+1UrzrqQ2PnNvb2ESTxDgU6vCwGxWbRe7djtfUS9rFVI/ZD1aY3w==
-releaseDate: '2026-12-02T20:00:25.229Z'
+  - url: https://github.com/PiuQiuPiaQia/hemi-dsh/releases/download/hemi-desktop-nightly-v0.2.3-alpha.4.20261210.1/hemi-dsh-0.2.3-alpha.4.20261210.1-mac-x64.zip
+    sha512: 1vA2NViCkuBcuc2/CmTd6pJWOwozyAkcjpLtcPeFKPgtlr3VYUXF8x6PsulWfDxTXMa4ElM3bMkVSDQjMoskTw==
+    size: 395912773
+path: https://github.com/PiuQiuPiaQia/hemi-dsh/releases/download/hemi-desktop-nightly-v0.2.3-alpha.4.20261210.1/hemi-dsh-0.2.3-alpha.4.20261210.1-mac-x64.zip
+sha512: 1vA2NViCkuBcuc2/CmTd6pJWOwozyAkcjpLtcPeFKPgtlr3VYUXF8x6PsulWfDxTXMa4ElM3bMkVSDQjMoskTw==
+releaseDate: '2026-12-10T17:13:22.974Z'
