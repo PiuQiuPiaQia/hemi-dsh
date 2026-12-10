@@ -1,5 +1,5 @@
 /** Provider-neutral, device-local introduction hosted by the settings coordinator. */
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import type { SettingsOnboardingOwnerProps } from '@deepseek-ai/dsh-client-ui-settings/client'
 import { Button, Modal } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { en } from './locales.ts'
@@ -22,7 +22,7 @@ export function DesktopWelcome({ complete, openSection, loadFailed, reload, ackn
   SettingsOnboardingOwnerProps & DesktopWelcomeInjected) {
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(loadFailed ? 'load' : '')
-  const finish = async (configure: boolean): Promise<void> => {
+  const finish = useCallback(async (configure: boolean): Promise<void> => {
     if (busy) return
     setBusy(true)
     setFailed('')
@@ -34,8 +34,8 @@ export function DesktopWelcome({ complete, openSection, loadFailed, reload, ackn
       setFailed('save')
       setBusy(false)
     }
-  }
-  const retry = async (): Promise<void> => {
+  }, [busy, acknowledge, complete, openSection])
+  const retry = useCallback(async (): Promise<void> => {
     if (busy) return
     setBusy(true)
     try {
@@ -45,9 +45,13 @@ export function DesktopWelcome({ complete, openSection, loadFailed, reload, ackn
     } catch (_error: unknown) {
       setFailed('load')
     } finally { setBusy(false) }
-  }
+  }, [busy, reload, complete])
+  const close = useCallback((): void => { if (!busy && failed !== 'load') void finish(false) }, [busy, failed, finish])
+  const retryLoad = useCallback((): void => { void retry() }, [retry])
+  const configureModels = useCallback((): void => { void finish(true) }, [finish])
+  const enterWorkspace = useCallback((): void => { void finish(false) }, [finish])
   return <Modal open headless title={t('welcomeTitle')} className={`${css.page}`} backdropBlur={false}
-    onClose={() => { if (!busy && failed !== 'load') void finish(false) }}>
+    onClose={close}>
     <div className={css.titlebar} data-window-drag aria-hidden="true" />
     <main className={css.welcome} aria-busy={busy} aria-labelledby="hemi-welcome-heading">
       <div className={css.brand}>{t('welcomeBrand')}</div>
@@ -56,9 +60,11 @@ export function DesktopWelcome({ complete, openSection, loadFailed, reload, ackn
         <p>{t('welcomeDescription')}</p>
       </div>
       <div className={css.actions}>
-        {failed === 'load' ? <Button className={css.primary} disabled={busy} data-modal-autofocus onClick={() => { void retry() }}>{t('retry')}</Button> : <>
-          <Button className={css.primary} disabled={busy} data-modal-autofocus onClick={() => { void finish(true) }}>{t('configureModels')}</Button>
-          <Button className={css.secondary} disabled={busy} onClick={() => { void finish(false) }}>{t('enterWorkspace')}</Button>
+        {failed === 'load' ? <Button className={css.primary} disabled={busy} data-modal-autofocus
+          onClick={retryLoad}>{t('retry')}</Button> : <>
+          <Button className={css.primary} disabled={busy} data-modal-autofocus
+            onClick={configureModels}>{t('configureModels')}</Button>
+          <Button className={css.secondary} disabled={busy} onClick={enterWorkspace}>{t('enterWorkspace')}</Button>
         </>}
         {failed !== '' && <p className={css.error} role="alert">{t(failed === 'load' ? 'welcomeLoadFailed' : 'welcomeFailed')}</p>}
       </div>

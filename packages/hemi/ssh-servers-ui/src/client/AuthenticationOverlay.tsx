@@ -1,5 +1,5 @@
 /** Transient native SSH login prompts; responses stay local to this keyed form and are cleared on submission. */
-import { useId, useState } from 'react'
+import { useCallback, useId, useState, type ChangeEvent } from 'react'
 import { Button, Checkbox, Input, Modal } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { SshAuthenticationChallenge } from '@deepseek-ai/dsh-hemi-ssh-servers/workspace-types'
 import type { AuthenticationOverlayProps } from './types.ts'
@@ -22,7 +22,7 @@ export function AuthenticationOverlay(props: AuthenticationOverlayProps) {
 
 function AuthenticationUnavailable(props: AuthenticationOverlayProps & { challenge: SshAuthenticationChallenge }) {
   const [closed, setClosed] = useState(false)
-  const close = (): void => { setClosed(true) }
+  const close = useCallback((): void => { setClosed(true) }, [])
   return <Modal open={!closed} title={props.t('authenticationTitle')} description={endpointLabel(props.challenge.endpoint)}
     closeLabel={props.t('close')} className={css.dialog ?? ''} contentClassName={`${css.content} scrollable`} onClose={close}
     footer={<Button variant="outline" onClick={close}>{props.t('close')}</Button>}>
@@ -54,10 +54,13 @@ function AuthenticationPrompt(props: AuthenticationOverlayProps & { challenge: S
   const submit = (): void => {
     void reply(challenge.kind === 'confirm' ? 'yes' : challenge.kind === 'notification' ? '' : answer)
   }
-  const close = (): void => {
+  const close = useCallback((): void => {
     setAnswer(''); setRemember(false); setClosed(true)
     void props.answerAuthentication(challenge.id, null, false)
-  }
+  }, [challenge.id, props.answerAuthentication])
+  const answerChanged = useCallback((event: ChangeEvent<HTMLInputElement>): void => {
+    setAnswer(event.currentTarget.value)
+  }, [])
   return <Modal open={!closed} title={t('authenticationTitle')} description={endpointLabel(challenge.endpoint)}
     closeLabel={t('close')} className={css.dialog ?? ''} contentClassName={`${css.content} scrollable`} onClose={close}
     footer={<>
@@ -71,7 +74,7 @@ function AuthenticationPrompt(props: AuthenticationOverlayProps & { challenge: S
       {challenge.kind === 'input' && <Input className={css.response} type="password" value={answer} autoComplete="off" autoCorrect="off"
         autoCapitalize="none" spellCheck={false} maxLength={4096} data-modal-autofocus
         aria-label={t('authenticationResponse')} disabled={busy || !canAnswer}
-        onChange={(event) => { setAnswer(event.currentTarget.value) }} />}
+        onChange={answerChanged} />}
       {eligible && <div className={css.remember} role="group" aria-label={t('authenticationRemember')}
         aria-describedby={`${id}-remember-help`}>
         <p id={`${id}-remember-help`} className={css.rememberHelp}>{t('authenticationRememberHelp')}</p>

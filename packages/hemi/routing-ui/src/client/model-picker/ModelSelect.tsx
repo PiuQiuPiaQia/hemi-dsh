@@ -1,8 +1,8 @@
 /** Hemi's flat composer picker, adapted from the upstream ModelSelect. */
 import { Menu, MenuGroup, MenuSurface, observeStickyMenuGroups } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import {
-  useEffect, useId, useLayoutEffect, useMemo, useRef, useState,
-  type CSSProperties, type KeyboardEvent, type FocusEvent,
+  useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState,
+  type ChangeEvent, type CSSProperties, type KeyboardEvent, type FocusEvent,
 } from 'react'
 import { createPortal } from 'react-dom'
 import clsx from 'clsx'
@@ -29,6 +29,9 @@ export interface HemiModelSelectInjected extends Omit<ModelSelectInjected, 'dire
     menuMode: HostObservable<ModelMenuModeSnapshot | null>
   }
 }
+
+/** One selection attempt's typed outcome, as the directory command resolves it. */
+type SelectResult = Awaited<ReturnType<ModelSelectInjected['select']>>
 
 /** One dynamic effort row; undefined means preserve the provider default. */
 interface EffortChoice {
@@ -177,8 +180,6 @@ export function HemiModelSelect(
     }
   }, [open, id, activeModelIndex, visibleModels])
 
-  if (!available) return null
-
   const show = (): void => {
     setSelectionFocus(false)
     triggerRef.current?.focus()
@@ -189,22 +190,22 @@ export function HemiModelSelect(
     reload()
   }
 
-  const changeQuery = (next: string): void => {
+  const changeQuery = useCallback((next: string): void => {
     setQuery(next)
     setHighlightedIndex(0)
-  }
+  }, [])
 
-  const close = (restoreFocus = false): void => {
+  const close = useCallback((restoreFocus = false): void => {
     setOpen(false)
     if (restoreFocus) triggerRef.current?.focus()
-  }
+  }, [])
 
-  const closeAfterSelection = (target = triggerRef.current): void => {
+  const closeAfterSelection = useCallback((target = triggerRef.current): void => {
     setSelectionFocus(true)
     close()
     setEffortOpen(false)
     target?.focus()
-  }
+  }, [close])
 
   const rows = (): HTMLButtonElement[] => Array.from(menuRef.current?.querySelectorAll<HTMLButtonElement>(
     'button[role="menuitem"]:not([disabled]), button[role="menuitemradio"]:not([disabled]), button[role="switch"]:not([disabled])',
@@ -262,7 +263,9 @@ export function HemiModelSelect(
     close()
   }
 
-  const settleSelection = (result: Awaited<ReturnType<ModelSelectInjected['select']>>, target: HTMLButtonElement | null): void => {
+  const reportFailure = useCallback((message: string): void => { setToast({ seq: ++toastSeq.current, text: message }) }, [])
+
+  const settleSelection = useCallback((result: SelectResult, target: HTMLButtonElement | null): void => {
     if (result === undefined) return
     if (result.ok) {
       if (rootRef.current !== null) closeAfterSelection(target)
@@ -276,9 +279,9 @@ export function HemiModelSelect(
         ? t('error.sessionInUse')
         : t('error.action', { message: userErrorMessage(t, error) }),
     })
-  }
+  }, [closeAfterSelection, t])
 
-  const submit = (selection: ModelSelection, target = triggerRef.current): void => {
+  const submit = useCallback((selection: ModelSelection, target = triggerRef.current): void => {
     if (locked || busy || choosing.current) return
     lastActionRef.current = 'select'
     // Disabled option rows cannot retain focus while a selection is pending.
@@ -288,9 +291,7 @@ export function HemiModelSelect(
     void select(selection).then((result) => { settleSelection(result, target) }, (error: unknown) => {
       reportFailure(t('error.action', { message: userErrorMessage(t, error) }))
     }).finally(() => { choosing.current = false })
-  }
-
-  const reportFailure = (message: string): void => { setToast({ seq: ++toastSeq.current, text: message }) }
+  }, [busy, locked, reportFailure, select, settleSelection, t])
 
   const selectAlternative = (activate: () => Promise<string | null>): void => {
     if (locked || busy || choosing.current) return
@@ -317,7 +318,7 @@ export function HemiModelSelect(
     submit(selection)
   }
 
-  const chooseEffort = (effort: string | undefined): void => {
+  const chooseEffort = useCallback((effort: string | undefined): void => {
     if (state.current === null) return
     const selection: ModelSelection = {
       provider: state.current.provider,
@@ -325,7 +326,21 @@ export function HemiModelSelect(
       ...effort === undefined ? {} : { reasoningEffort: effort },
     }
     submit(selection, effortToggleRef.current)
-  }
+  }, [state.current, submit])
+
+  const closeEffortMenu = useCallback((): void => { setEffortOpen(false) }, [])
+  const chooseEffortRow = useCallback((key: string): void => {
+    const level = effortChoices.find(choice => choice.key === key)
+    if (level !== undefined) chooseEffort(level.effort)
+  }, [chooseEffort, effortChoices])
+  const focusSearch = useCallback((event: FocusEvent<HTMLInputElement>): void => {
+    const index = event.relatedTarget === triggerRef.current ? currentVisibleIndex : activeModelIndex
+    setHighlightedIndex(Math.max(0, index))
+  }, [activeModelIndex, currentVisibleIndex])
+  const changeSearch = useCallback((event: ChangeEvent<HTMLInputElement>): void => {
+    changeQuery(event.target.value)
+  }, [changeQuery])
+  const dismissToast = useCallback((): void => { setToast(null) }, [])
 
   const waiting = !alternativeSelected && currentChoice === undefined && state.status === 'loading'
   const modelLabel = alternativeLabel !== undefined ? resolveText(alternativeLabel)
@@ -355,6 +370,8 @@ export function HemiModelSelect(
   )
   let modelIndex = 0
   const optionOwner = { locked: locked || busy, dismiss: () => { close(true) }, reportFailure }
+
+  if (!available) return null
 
   return (
     <div
@@ -403,14 +420,11 @@ export function HemiModelSelect(
       {reasoning !== undefined && (
         <Menu
           open={effortOpen && !locked}
-          onClose={() => { setEffortOpen(false) }}
+          onClose={closeEffortMenu}
           portal side="top" align="end" autoFocus
           items={effortChoices.map(level => ({ id: level.key, label: level.label, disabled: busy }))}
           selectedId={effortChoices.find(level => level.effort === effectiveEffort)?.key}
-          onSelect={(key) => {
-            const level = effortChoices.find(choice => choice.key === key)
-            if (level !== undefined) chooseEffort(level.effort)
-          }}
+          onSelect={chooseEffortRow}
           anchor={(
             <button ref={effortToggleRef} type="button" className={clsx(css.trigger, css.effortTrigger)}
               disabled={locked} aria-label={t('menu.effort')} aria-description={effortLabel}
@@ -455,11 +469,8 @@ export function HemiModelSelect(
               placeholder={t('search.placeholder')}
               value={query}
               readOnly={busy}
-              onFocus={(event) => {
-                const index = event.relatedTarget === triggerRef.current ? currentVisibleIndex : activeModelIndex
-                setHighlightedIndex(Math.max(0, index))
-              }}
-              onChange={(event) => { changeQuery(event.target.value) }}
+              onFocus={focusSearch}
+              onChange={changeSearch}
             />
             {query !== '' && (
               <button
@@ -554,7 +565,7 @@ export function HemiModelSelect(
           text={toast.text}
           icon={<IconWarningOutlineRegular />}
           anchor={rootRef.current?.closest<HTMLElement>('[data-composer-card]') ?? null}
-          onDone={() => { setToast(null) }}
+          onDone={dismissToast}
         />
       )}
     </div>

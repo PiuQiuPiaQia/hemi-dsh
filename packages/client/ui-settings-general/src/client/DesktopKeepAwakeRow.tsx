@@ -1,5 +1,5 @@
 /** Desktop keep-awake switch; persistence and the power-save assertion remain in Electron. */
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { Switch } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { DesktopKeepAwakeSource } from './desktop-keep-awake-source.ts'
@@ -21,6 +21,10 @@ export function DesktopKeepAwakeRow({ useKeepAwake, setEnabled, t }:
   const { state, failed, pending } = useKeepAwake(value => value)
   const [writeFailed, setWriteFailed] = useState(false)
   const enabled = pending ?? state?.enabled ?? false
+  const changeEnabled = useCallback((next: boolean): void => {
+    setWriteFailed(false)
+    void setEnabled(next).catch(() => { setWriteFailed(true) })
+  }, [setEnabled])
   return <div className={css.row} role="group" aria-label={t('desktop.keepAwake.title')}>
     <div className={css.rowText}>
       <div className={css.title}>{t('desktop.keepAwake.title')}</div>
@@ -29,9 +33,6 @@ export function DesktopKeepAwakeRow({ useKeepAwake, setEnabled, t }:
         && <div role="alert">{t(failed ? 'desktop.keepAwake.readError' : 'desktop.keepAwake.error')}</div>}
     </div>
     <Switch checked={enabled} disabled={pending !== undefined} label={t('desktop.keepAwake.title')}
-      onChange={(next) => {
-        setWriteFailed(false)
-        void setEnabled(next).catch(() => { setWriteFailed(true) })
-      }} />
+      onChange={changeEnabled} />
   </div>
 }

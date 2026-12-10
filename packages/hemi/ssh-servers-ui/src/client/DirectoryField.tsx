@@ -1,5 +1,5 @@
 /** Remote folder selection inside the connection editor; transport values remain in the resource model. */
-import { useState } from 'react'
+import { useCallback, useState, type ChangeEvent } from 'react'
 import { Button, Input } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { SshServerInput } from '@deepseek-ai/dsh-hemi-ssh-servers/types'
 import type { ServerOverlayProps } from './types.ts'
@@ -24,11 +24,21 @@ export function DirectoryField(props: Props) {
   const [query, setQuery] = useState<Query | null>(null)
   const input = serverInput(state.draft)
   const matching = query !== null && directoryHistoryKey(query.input) === directoryHistoryKey(input)
-  const browse = (path: string): void => {
+  const browse = useCallback((path: string): void => {
     if (!props.writable || !canBrowse || state.busy) return
     if (invalidFields(state.draft).length > 0) { props.actions.validateFields(); return }
     setQuery(previous => ({ input, path, request: (previous?.request ?? 0) + 1 }))
-  }
+  }, [props.writable, props.actions, canBrowse, state.busy, state.draft, input])
+  const directoryChanged = useCallback((event: ChangeEvent<HTMLInputElement>): void => {
+    props.actions.setField('directory', event.currentTarget.value)
+  }, [props.actions])
+  const toggleBrowser = useCallback((): void => {
+    if (matching) setQuery(null); else browse(state.draft.directory.trim())
+  }, [matching, browse, state.draft.directory])
+  const applyPath = useCallback((path: string): void => {
+    props.actions.setField('directory', path); setQuery(null)
+  }, [props.actions])
+  const dismissBrowser = useCallback((): void => { setQuery(null) }, [])
   return <div className={css.directoryField}>
     <div className={css.field}>
       <label className={css.fieldLabel} htmlFor={props.fieldId}>{t('directory')}</label>
@@ -37,14 +47,14 @@ export function DirectoryField(props: Props) {
           aria-invalid={props.invalid} aria-describedby={props.invalid ? `${props.fieldId}-help` : undefined} readOnly={!props.writable}
           disabled={state.busy} maxLength={4096} autoComplete="off" spellCheck={false} className={css.input}
           placeholder={t('remotePathPlaceholder')}
-          onChange={(event) => { props.actions.setField('directory', event.currentTarget.value) }} />
+          onChange={directoryChanged} />
         {props.writable && <Button variant="outline" disabled={state.busy || !canBrowse} aria-expanded={matching} aria-haspopup="dialog"
-          onClick={() => { if (matching) setQuery(null); else browse(state.draft.directory.trim()) }}>{t('chooseDirectory')}</Button>}
+          onClick={toggleBrowser}>{t('chooseDirectory')}</Button>}
       </div>
       {props.invalid && <span id={`${props.fieldId}-help`} className={css.fieldError}>{t('directoryError')}</span>}
     </div>
     {matching && <DirectoryPickerResource {...props} query={query} onBrowse={browse}
-      onUse={(path) => { props.actions.setField('directory', path); setQuery(null) }} onCancel={() => { setQuery(null) }} />}
+      onUse={applyPath} onCancel={dismissBrowser} />}
   </div>
 }
 
@@ -62,13 +72,18 @@ function DirectoryPickerResource(props: BrowserProps) {
   const navigationDisabled = state.busy || !props.writable || !canBrowse || resource.status === 'none'
   const problem = resource.status === 'failed' ? t(connectionProblem(resource.failure))
     : resource.status === 'none' ? t('folderUnavailable') : undefined
-  const remember = (): void => {
+  const remember = useCallback((): void => {
     if (ready && directory !== undefined) props.actions.rememberDirectory(historyKey, directory.path)
-  }
+  }, [ready, directory, props.actions, historyKey])
+  const navigate = useCallback((path: string): void => {
+    if (!navigationDisabled) { remember(); props.onBrowse(path) }
+  }, [navigationDisabled, remember, props.onBrowse])
+  const confirm = useCallback((path: string): void => {
+    if (ready && !navigationDisabled) { remember(); props.onUse(path) }
+  }, [ready, navigationDisabled, remember, props.onUse])
   return <RemoteDirectoryPicker hostLabel={endpointLabel(query.input)} initialPath={query.path} preferredPath={query.input.directory}
     recentPaths={recentPaths} directory={directory} navigationRevision={query.request} pending={resource.status === 'loading'}
     ready={ready} navigationDisabled={navigationDisabled} busy={state.busy} canConfirm={ready && !navigationDisabled}
     problem={problem} diagnostic={connectionDiagnostic(resource.failure)} t={t} onCancel={props.onCancel}
-    onNavigate={(path) => { if (!navigationDisabled) { remember(); props.onBrowse(path) } }}
-    onConfirm={(path) => { if (ready && !navigationDisabled) { remember(); props.onUse(path) } }} />
+    onNavigate={navigate} onConfirm={confirm} />
 }

@@ -1,4 +1,5 @@
 /** Root-owned remote directory selection; its resource remains independent of the picker presentation. */
+import { useCallback } from 'react'
 import type { EditorRequest, FolderOverlayProps } from './types.ts'
 import { foldersAddress } from './addresses.ts'
 import { directoryHistoryKey, EMPTY_DIRECTORY_HISTORY, endpointLabel } from './draft.ts'
@@ -34,19 +35,22 @@ function FolderDialog(props: FolderOverlayProps & { request: Request }) {
   const navigationDisabled = state.busy || !canBrowse || changed || folders.status === 'none'
   const problem = folders.status === 'failed' ? changed ? 'runtimeChanged' : connectionProblem(folders.failure)
     : folders.status === 'none' || folders.status === 'live' && !pending && directory === undefined ? 'folderUnavailable' : state.problem
-  const remember = (): void => {
+  const remember = useCallback((): void => {
     if (current && !pending) props.actions.rememberDirectory(historyKey, directory.path)
-  }
+  }, [current, pending, props.actions, historyKey, directory])
+  const navigate = useCallback((path: string): void => {
+    if (!navigationDisabled) { remember(); props.browse(request.selection, path) }
+  }, [navigationDisabled, remember, props.browse, request.selection])
+  const confirm = useCallback((path: string): void => {
+    if (!current || pending || state.busy || !canPrepare || !canCreate) return
+    remember()
+    props.actions.begin()
+    props.openFolder(request.selection, path)
+  }, [current, pending, state.busy, canPrepare, canCreate, remember, props.actions, props.openFolder, request.selection])
   return <RemoteDirectoryPicker hostLabel={endpointLabel(request.server)} initialPath={request.server.directory ?? ''}
     preferredPath={request.server.directory} recentPaths={recentPaths} directory={directory} navigationRevision={desired}
     pending={pending} ready={current} navigationDisabled={navigationDisabled} busy={state.busy}
     canConfirm={!state.busy && !pending && current && canPrepare && canCreate}
     problem={problem === null ? undefined : t(problem)} diagnostic={connectionDiagnostic(folders.failure)} t={t}
-    onNavigate={(path) => { if (!navigationDisabled) { remember(); props.browse(request.selection, path) } }}
-    onCancel={props.closeFolder} onConfirm={(path) => {
-      if (!current || pending || state.busy || !canPrepare || !canCreate) return
-      remember()
-      props.actions.begin()
-      props.openFolder(request.selection, path)
-    }} />
+    onNavigate={navigate} onCancel={props.closeFolder} onConfirm={confirm} />
 }

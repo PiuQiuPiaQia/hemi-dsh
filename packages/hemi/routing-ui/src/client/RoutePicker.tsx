@@ -1,5 +1,5 @@
 /** Catalog-only model picker over the shared Menu and Button primitives. */
-import { useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { Button, IconChevronDownOutlineRegular, IconWarningOutlineRegular, Menu, type MenuEntry } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { ModelProviderGroup } from '@deepseek-ai/dsh-api-settings-controller/types'
 import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
@@ -37,35 +37,41 @@ export function RoutePicker({ fieldLabel, route, groups, followMain, catalogRead
   const model = route === null ? undefined : group?.models.find(candidate => candidate.id === route.model)
   const emptyLabel = followMain ? t('followMain') : t('noMain')
   const label = route === null ? emptyLabel : model?.name ?? route.model
-  const choices = new Map<string, Route>()
-  const items: MenuEntry[] = followMain ? [{ id: 'inherit', label: t('followMain') }] : []
-  for (const provider of groups) {
-    items.push({ type: 'label', id: JSON.stringify(['provider', provider.id]), text: provider.name })
-    for (const entry of provider.models) {
-      const value = { provider: provider.id, model: entry.id }
-      const key = routeKey(value)
-      choices.set(key, value)
-      items.push({ id: key, label: <span className={css.optionText}>{entry.name}</span> })
+  const { items, choices } = useMemo(() => {
+    const routes = new Map<string, Route>()
+    const entries: MenuEntry[] = followMain ? [{ id: 'inherit', label: t('followMain') }] : []
+    for (const provider of groups) {
+      entries.push({ type: 'label', id: JSON.stringify(['provider', provider.id]), text: provider.name })
+      for (const entry of provider.models) {
+        const value: Route = { provider: provider.id, model: entry.id }
+        const key = routeKey(value)
+        routes.set(key, value)
+        entries.push({ id: key, label: <span className={css.optionText}>{entry.name}</span> })
+      }
     }
-  }
+    return { items: entries, choices: routes }
+  }, [followMain, groups, t])
+  const closeMenu = useCallback((): void => { setOpen(false) }, [])
+  const chooseRoute = useCallback((key: string): void => {
+    setOpen(false)
+    if (key === 'inherit') { onSelect(null); return }
+    const next = choices.get(key)
+    if (next === undefined) return
+    // Re-selecting the saved model keeps its reasoning effort.
+    onSelect(route !== null && routeKey(route) === key ? route : next)
+  }, [choices, onSelect, route])
+  const toggleMenu = useCallback((): void => { setOpen(!open) }, [open])
   return (
     <div className={css.pickerCell}>
-      <Menu open={open && !disabled} onClose={() => { setOpen(false) }} items={items}
+      <Menu open={open && !disabled} onClose={closeMenu} items={items}
         selectedId={route === null ? 'inherit' : routeKey(route)} portal autoFocus minWidthFromAnchor
         className={css.picker} listClassName={css.pickerMenu}
-        onSelect={(key) => {
-          setOpen(false)
-          if (key === 'inherit') { onSelect(null); return }
-          const next = choices.get(key)
-          if (next === undefined) return
-          // Re-selecting the saved model keeps its reasoning effort.
-          onSelect(route !== null && routeKey(route) === key ? route : next)
-        }}
+        onSelect={chooseRoute}
         anchor={(
           <Button variant="outline" className={css.pickerButton} disabled={disabled}
             aria-label={t('chooseModel', { field: fieldLabel, model: label })}
             aria-haspopup="menu" aria-expanded={open && !disabled}
-            onClick={() => { setOpen(!open) }}>
+            onClick={toggleMenu}>
             <span className={css.pickerText}>{label}</span>
             <IconChevronDownOutlineRegular size={12} aria-hidden="true" />
           </Button>

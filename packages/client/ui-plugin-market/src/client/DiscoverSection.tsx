@@ -703,7 +703,7 @@ function Browser({ state, listing, t, face, hooks, language, onInstall, onUpdate
               <IconChevronDownOutlineRegular size={12} aria-hidden="true" />
             </Button>
           )} />
-        <Input className={css.search as string} type="search" icon={<IconSearchOutlineRegular size={14} />} value={text}
+        <Input className={css.search} type="search" icon={<IconSearchOutlineRegular size={14} />} value={text}
           placeholder={t('search')} aria-label={t('search')} onChange={editText} />
         {declarations.labels.length === 0 ? null : (
           <Menu open={menu === 'filter'} onClose={closeMenu} portal autoFocus align="end" selectedIds={query.labels}

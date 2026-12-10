@@ -376,7 +376,7 @@ describe('pushed invalidations', () => {
     await b.ctx.plugin({ inject: [...inject], apply }, syncedConfig({})).await()
     const options = factories.mock.calls
       .find(([candidate]) => candidate.name === 'settings.models.editor')![0] as RegisterFactoryOptions<'settings.models.editor'>
-    const injected = (options.inject as () => import('../src/client/ModelsSection.tsx').ModelsSectionInjected)()
+    const injected = options.inject()
     await injected.controller.load()
     expect(injected.hooks.snapshot.getSnapshot().namespaces.get('llm-test')?.revision).toBe(1)
 

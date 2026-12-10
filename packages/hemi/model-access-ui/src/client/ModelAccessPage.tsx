@@ -27,6 +27,8 @@ export function ModelAccessPage({ actions, test, t, renderFactorySlot }: Props) 
   const [newApiOpen, setNewApiOpen] = useState(false)
   const [importRevision, setImportRevision] = useState(0)
   const imported = useCallback(() => { setImportRevision(value => value + 1) }, [])
+  const openNewApi = useCallback(() => { setNewApiOpen(true) }, [])
+  const closeNewApi = useCallback(() => { setNewApiOpen(false) }, [])
   const desktop = (globalThis as { dshDesktop?: { newApiImport?: NewApiDesktopBridge } }).dshDesktop?.newApiImport
   return (
     <section className={css.page}>
@@ -39,11 +41,10 @@ export function ModelAccessPage({ actions, test, t, renderFactorySlot }: Props) 
       </div>
       <div id={`${methodsId}-keyMethod-panel`} role="tabpanel" aria-labelledby={`${methodsId}-keyMethod`} hidden={method !== 'keyMethod'}>
         {method === 'keyMethod' && <KeyProfiles actions={actions} test={test} t={t} importRevision={importRevision}
-          openNewApi={() => { setNewApiOpen(true) }} />}
+          openNewApi={openNewApi} />}
         {desktop === undefined
-          ? <NewApiSection actions={actions} t={t} open={newApiOpen} onClose={() => { setNewApiOpen(false) }} onImported={imported} />
-          : <BrowserImportSection bridge={desktop} t={t} open={newApiOpen}
-            onClose={() => { setNewApiOpen(false) }} onImported={imported} />}
+          ? <NewApiSection actions={actions} t={t} open={newApiOpen} onClose={closeNewApi} onImported={imported} />
+          : <BrowserImportSection bridge={desktop} t={t} open={newApiOpen} onClose={closeNewApi} onImported={imported} />}
       </div>
     </section>
   )

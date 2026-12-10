@@ -387,7 +387,7 @@ export function LiveshareShareDialog({
                 <span className={css.label}>{t('dialog.identity.loginLink')}</span>
                 <div className={css.linkRow}>
                   <Input
-                    className={css.relayInput as string}
+                    className={css.relayInput}
                     value={manualLogin}
                     readOnly
                     aria-label={t('dialog.identity.loginLink')}

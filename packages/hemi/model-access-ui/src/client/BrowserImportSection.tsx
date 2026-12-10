@@ -1,5 +1,5 @@
 /** Desktop New API sign-in, token creation and recovery in one retained dialog. */
-import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState, type ChangeEvent } from 'react'
 import { Button, Input, Modal } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type {
@@ -96,7 +96,7 @@ export function BrowserImportSection({ bridge, t, open, onClose, onImported }: P
     return () => { alive = false; clearTimeout(timer) }
   }, [bridge, observing, publish])
 
-  async function command(action: ImportCommand, fields?: BrowserImportInput): Promise<void> {
+  const command = useCallback(async (action: ImportCommand, fields?: BrowserImportInput): Promise<void> => {
     if (busy) return
     generation.current += 1
     setBusy(true)
@@ -137,9 +137,9 @@ export function BrowserImportSection({ bridge, t, open, onClose, onImported }: P
       generation.current += 1
       if (mounted.current) setBusy(false)
     }
-  }
+  }, [bridge, busy, publish, state, t])
 
-  function closeDialog(): void {
+  const closeDialog = useCallback((): void => {
     if (state?.phase === 'success') {
       trackedOperation.current = null
       setState(null)
@@ -150,7 +150,23 @@ export function BrowserImportSection({ bridge, t, open, onClose, onImported }: P
       setStatusUnavailable(false)
     }
     onClose()
-  }
+  }, [onClose, state?.phase])
+
+  const retryStatus = useCallback((): void => { void command('getState') }, [command])
+  const checkLogin = useCallback((): void => { void command('checkLogin') }, [command])
+  const cancelImport = useCallback((): void => { void command('cancel') }, [command])
+  const pauseImport = useCallback((): void => { void command('pause') }, [command])
+  const resumeImport = useCallback((): void => { void command('resume') }, [command])
+  const retryTarget = state?.error?.retryTarget
+  const retryImport = useCallback((): void => {
+    if (retryTarget !== undefined) void command('retry', { target: retryTarget })
+  }, [command, retryTarget])
+  const changeSiteAddress = useCallback((event: ChangeEvent<HTMLInputElement>): void => {
+    const value = event.currentTarget.value
+    const prefix = /^\s*(https?):\/\//i.exec(value)
+    if (prefix !== null) setSiteProtocol(prefix[1]?.toLowerCase() === 'http' ? 'http' : 'https')
+    setSiteAddress(prefix === null ? value : value.slice(prefix[0].length))
+  }, [])
 
   const phase = state?.phase === 'failed' ? state.error?.retryTarget : state?.phase
   const step = phase === undefined || ['opening', 'login'].includes(phase) ? 0 : ['discovering', 'selecting'].includes(phase) ? 1 : 2
@@ -183,7 +199,7 @@ export function BrowserImportSection({ bridge, t, open, onClose, onImported }: P
   </ol>
   const alert = errorMessage && <p role="alert">{errorMessage}
     {statusUnavailable && !error && !stateError && <Button variant="ghost" size="sm" disabled={busy}
-      onClick={() => { void command('getState') }}>{t('retryImport')}</Button>}
+      onClick={retryStatus}>{t('retryImport')}</Button>}
   </p>
 
   return (
@@ -212,10 +228,10 @@ export function BrowserImportSection({ bridge, t, open, onClose, onImported }: P
               {login.siteNavigationBlocked && <p role="status">{t('browserNavigationBlocked')}</p>}
               <div className={css.actions}>
                 <Button variant="primary" disabled={busy || login.siteLoading === true} aria-busy={busy}
-                  onClick={() => { void command('checkLogin') }}>{t(busy ? 'browserChecking' : 'checkBrowserLogin')}</Button>
+                  onClick={checkLogin}>{t(busy ? 'browserChecking' : 'checkBrowserLogin')}</Button>
                 <Button variant="outline" onClick={closeDialog}>{t('close')}</Button>
                 {login.can?.cancel && <Button variant="ghost" disabled={busy}
-                  onClick={() => { void command('cancel') }}>{t('cancel')}</Button>}
+                  onClick={cancelImport}>{t('cancel')}</Button>}
               </div>
             </footer>
           </section>
@@ -236,26 +252,18 @@ export function BrowserImportSection({ bridge, t, open, onClose, onImported }: P
           {alert}
           {state?.phase === 'failed' && state.siteNavigationBlocked && <p>{t('browserNavigationBlocked')}</p>}
           <div className={css.actions}>
-            {state?.can?.pause && <Button variant="outline" size="sm" disabled={busy} onClick={() => { void command('pause') }}>{t('pauseImport')}</Button>}
-            {state?.can?.resume && <Button variant="outline" size="sm" disabled={busy} onClick={() => { void command('resume') }}>{t('resumeImport')}</Button>}
+            {state?.can?.pause && <Button variant="outline" size="sm" disabled={busy} onClick={pauseImport}>{t('pauseImport')}</Button>}
+            {state?.can?.resume && <Button variant="outline" size="sm" disabled={busy} onClick={resumeImport}>{t('resumeImport')}</Button>}
             {state?.can?.retry && (
-              <Button variant="outline" size="sm" disabled={busy} onClick={() => {
-                const target = state.error?.retryTarget
-                if (target !== undefined) void command('retry', { target })
-              }}>{t('retryImport')}</Button>
+              <Button variant="outline" size="sm" disabled={busy} onClick={retryImport}>{t('retryImport')}</Button>
             )}
-            {state?.can?.cancel && <Button variant="outline" size="sm" disabled={busy} onClick={() => { void command('cancel') }}>{t('cancel')}</Button>}
+            {state?.can?.cancel && <Button variant="outline" size="sm" disabled={busy} onClick={cancelImport}>{t('cancel')}</Button>}
           </div>
           {showStart && pending.length > 0 && (
             <div className={css.dialogForm}>
               <h3>{t('pendingImports')}</h3>
-              {pending.map(item => (
-                <div className={css.row} key={item.operationId}>
-                  <span>{item.siteOrigin ?? item.operationId}</span>
-                  <Button variant="outline" size="sm" disabled={!item.readable || busy}
-                    onClick={() => { void command('resumePending', { operationId: item.operationId }) }}>{t('resumeImport')}</Button>
-                </div>
-              ))}
+              {pending.map(item => <PendingImportRow key={item.operationId} item={item} busy={busy}
+                command={command} t={t} />)}
             </div>
           )}
           {showStart && (
@@ -271,12 +279,7 @@ export function BrowserImportSection({ bridge, t, open, onClose, onImported }: P
                   <option value="http">{t('siteHttp')}</option>
                 </select>
                 <Input id={siteAddressId} className={css.input ?? ''} inputMode="url" value={siteAddress}
-                  disabled={!loaded || busy} autoComplete="url" onChange={(event) => {
-                    const value = event.currentTarget.value
-                    const prefix = /^\s*(https?):\/\//i.exec(value)
-                    if (prefix !== null) setSiteProtocol(prefix[1]?.toLowerCase() === 'http' ? 'http' : 'https')
-                    setSiteAddress(prefix === null ? value : value.slice(prefix[0].length))
-                  }} />
+                  disabled={!loaded || busy} autoComplete="url" onChange={changeSiteAddress} />
               </div>
               {siteProtocol === 'http' && <p>{t('insecureSite')}</p>}
               <Button variant="outline" size="sm" type="submit" disabled={!loaded || busy || siteAddress.trim() === ''}>
@@ -322,15 +325,17 @@ function LoginViewport({ bridge, t, operationId, loading }: PropsLocale<typeof N
       })
     }
   }, [bridge, operationId, attempt])
+  const retryViewport = useCallback((): void => { setFailed(false); setAttempt(value => value + 1) }, [])
+  const focusBrowser = useCallback((): void => {
+    void bridge.invoke('focusBrowser', { operationId }).catch(() => { setFailed(true) })
+  }, [bridge, operationId])
 
   return <div className={css.loginViewport} ref={viewport}>
     {failed ? <div role="alert">
       <p>{t('browserViewportFailed')}</p>
-      <Button variant="outline" onClick={() => { setFailed(false); setAttempt(value => value + 1) }}>{t('retryImport')}</Button>
+      <Button variant="outline" onClick={retryViewport}>{t('retryImport')}</Button>
     </div> : loading ? <p role="status">{t('browserStarting')}</p>
-      : <Button variant="outline" onClick={() => {
-        void bridge.invoke('focusBrowser', { operationId }).catch(() => { setFailed(true) })
-      }}>{t('focusBrowser')}</Button>}
+      : <Button variant="outline" onClick={focusBrowser}>{t('focusBrowser')}</Button>}
   </div>
 }
 
@@ -349,9 +354,16 @@ function SelectionForm({ state, t, busy, command, draft, change }: PropsLocale<t
     ...(draft.days === '' ? { expiryMode: 'never' } : { expiryMode: 'days', expiryDays: Number(draft.days) }),
   }
 
-  function loadGroup(group: string): void {
+  const loadGroup = useCallback((group: string): void => {
     void command('setSelection', { selection: { group, models: [], budgetMode: 'unlimited', expiryMode: 'never' } })
-  }
+  }, [command])
+  const reloadGroup = useCallback((): void => { loadGroup(draft.group) }, [draft.group, loadGroup])
+  const changeBudget = useCallback((event: ChangeEvent<HTMLInputElement>): void => {
+    change({ ...draft, budget: event.currentTarget.value })
+  }, [change, draft])
+  const changeDays = useCallback((event: ChangeEvent<HTMLInputElement>): void => {
+    change({ ...draft, days: event.currentTarget.value })
+  }, [change, draft])
 
   return (
     <form className={css.dialogForm} onSubmit={(event) => {
@@ -370,7 +382,7 @@ function SelectionForm({ state, t, busy, command, draft, change }: PropsLocale<t
       </label>
       {draft.group !== '' && !hasCatalog && (
         <Button type="button" variant="outline" size="sm" disabled={busy}
-          onClick={() => { loadGroup(draft.group) }}>{t(busy ? 'loading' : 'fetchModels')}</Button>
+          onClick={reloadGroup}>{t(busy ? 'loading' : 'fetchModels')}</Button>
       )}
       {hasCatalog && (state.candidates.length === 0 ? <p>{t('newApiNoModels')}</p> : (
         <>
@@ -391,10 +403,29 @@ function SelectionForm({ state, t, busy, command, draft, change }: PropsLocale<t
         </>
       ))}
       <label>{t('budget')}<Input className={css.input ?? ''} type="number" min="0.01" max="10000" step="0.01" disabled={busy} value={draft.budget}
-        onChange={(event) => { change({ ...draft, budget: event.currentTarget.value }) }} /></label>
+        onChange={changeBudget} /></label>
       <label>{t('expiry')}<Input className={css.input ?? ''} type="number" min="1" max="3650" disabled={busy} value={draft.days}
-        onChange={(event) => { change({ ...draft, days: event.currentTarget.value }) }} /></label>
+        onChange={changeDays} /></label>
       <Button variant="primary" size="sm" type="submit" disabled={busy || !hasCatalog || selection.models.length === 0}>{t('import')}</Button>
     </form>
   )
+}
+
+/**
+ * One recoverable native import, which resumes its own operation.
+ * @param props - Pending import, dialog busy flag, native command and localized copy.
+ * @returns the pending import row.
+ */
+function PendingImportRow({ item, busy, command, t }: PropsLocale<typeof NS> & {
+  item: Pending[number]
+  busy: boolean
+  command: (action: ImportCommand, fields?: BrowserImportInput) => Promise<void>
+}) {
+  const resume = useCallback((): void => {
+    void command('resumePending', { operationId: item.operationId })
+  }, [command, item.operationId])
+  return <div className={css.row}>
+    <span>{item.siteOrigin ?? item.operationId}</span>
+    <Button variant="outline" size="sm" disabled={!item.readable || busy} onClick={resume}>{t('resumeImport')}</Button>
+  </div>
 }

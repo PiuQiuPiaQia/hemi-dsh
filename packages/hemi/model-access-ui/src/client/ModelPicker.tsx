@@ -1,5 +1,5 @@
 /** Searchable model discovery dialog shared by subscriptions and API connections. */
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { Button, IconDownloadOutlineRegular, Input, Modal, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { NS } from './copy.ts'
@@ -32,12 +32,12 @@ export function ModelPicker({ current, load, add, t, buttonText, disabled = fals
     mounted.current = true
     return () => { mounted.current = false; active.current?.abort() }
   }, [])
-  function close(): void {
+  const close = useCallback((): void => {
     if (saving) return
     active.current?.abort()
     setOpen(false)
-  }
-  async function discover(): Promise<void> {
+  }, [saving])
+  const discover = useCallback(async (): Promise<void> => {
     active.current?.abort()
     const request = new AbortController()
     active.current = request
@@ -50,14 +50,27 @@ export function ModelPicker({ current, load, add, t, buttonText, disabled = fals
     } finally {
       if (!request.signal.aborted) setLoading(false)
     }
-  }
+  }, [load])
+  const startDiscovery = useCallback((): void => { void discover() }, [discover])
   const available = candidates.filter(model => !current.includes(model))
   const visible = available.filter(model => model.toLowerCase().includes(query.trim().toLowerCase()))
   const allVisible = visible.length > 0 && visible.every(model => selected.includes(model))
   const label = buttonText ?? t('fetchModels')
+  const confirmAdd = useCallback((): void => {
+    setSaving(true); setFailed(false)
+    void add(selected).then(() => { if (mounted.current) setOpen(false) }, () => { if (mounted.current) setFailed(true) })
+      .finally(() => { if (mounted.current) setSaving(false) })
+  }, [add, selected])
+  const changeQuery = useCallback((event: ChangeEvent<HTMLInputElement>): void => { setQuery(event.currentTarget.value) }, [])
+  const toggleAll = useCallback((): void => {
+    setSelected(allVisible ? selected.filter(model => !visible.includes(model)) : [...new Set([...selected, ...visible])])
+  }, [allVisible, selected, visible])
+  const toggleModel = useCallback((model: string, checked: boolean): void => {
+    setSelected(checked ? [...selected, model] : selected.filter(id => id !== model))
+  }, [selected])
   const trigger = <Button variant="ghost" size="sm" disabled={disabled} aria-label={iconOnly ? label : undefined}
     icon={iconOnly ? <IconDownloadOutlineRegular size={14} /> : undefined}
-    onClick={() => { void discover() }}>{iconOnly ? null : label}</Button>
+    onClick={startDiscovery}>{iconOnly ? null : label}</Button>
   return (
     <div className={css.modelPicker}>
       {iconOnly ? <Tooltip label={label}>{trigger}</Tooltip> : trigger}
@@ -66,37 +79,48 @@ export function ModelPicker({ current, load, add, t, buttonText, disabled = fals
         footer={<div className={picker.footer}>
           <span className={picker.selection} role="status">{t('selectedModels', { count: selected.length })}</span>
           <Button variant="outline" disabled={saving} onClick={close}>{t('cancel')}</Button>
-          <Button className={picker.confirm} variant="primary" disabled={loading || saving || selected.length === 0} onClick={() => {
-            setSaving(true); setFailed(false)
-            void add(selected).then(() => { if (mounted.current) setOpen(false) }, () => { if (mounted.current) setFailed(true) })
-              .finally(() => { if (mounted.current) setSaving(false) })
-          }}>{t(saving ? 'loading' : 'addModels')}</Button>
+          <Button className={picker.confirm} variant="primary" disabled={loading || saving || selected.length === 0}
+            onClick={confirmAdd}>{t(saving ? 'loading' : 'addModels')}</Button>
         </div>}>
         <div className={picker.body}>
           <Input className={css.input ?? ''} type="search" aria-label={t('searchModels')} placeholder={t('searchModels')}
-            value={query} disabled={loading || saving} onChange={(event) => { setQuery(event.currentTarget.value) }} />
+            value={query} disabled={loading || saving} onChange={changeQuery} />
           <div className={picker.toolbar}>
-            <Button variant="ghost" size="sm" disabled={loading || saving || visible.length === 0} onClick={() => {
-              setSelected(allVisible ? selected.filter(model => !visible.includes(model)) : [...new Set([...selected, ...visible])])
-            }}>{t(allVisible ? 'deselectAll' : 'selectAll')}</Button>
-            <Button variant="ghost" size="sm" disabled={loading || saving} onClick={() => { void discover() }}>{t('refreshModels')}</Button>
+            <Button variant="ghost" size="sm" disabled={loading || saving || visible.length === 0}
+              onClick={toggleAll}>{t(allVisible ? 'deselectAll' : 'selectAll')}</Button>
+            <Button variant="ghost" size="sm" disabled={loading || saving} onClick={startDiscovery}>{t('refreshModels')}</Button>
           </div>
           <div className={`${picker.candidates} scrollable`} aria-busy={loading}>
             {loading ? <p className={picker.empty} role="status">{t('loading')}</p>
               : !failed && available.length === 0 ? <p className={picker.empty}>{t('noNewModels')}</p>
                 : visible.length === 0 && !failed ? <p className={picker.empty}>{t('noMatches')}</p> : null}
-            {visible.map(model => <label className={picker.choice} key={model}>
-              <input type="checkbox" checked={selected.includes(model)} disabled={saving}
-                onChange={(event) => {
-                  setSelected(event.currentTarget.checked ? [...selected, model] : selected.filter(id => id !== model))
-                }} />
-              <span className={css.modelName}>{model}</span>
-            </label>)}
+            {visible.map(model => <ModelChoice key={model} model={model} checked={selected.includes(model)}
+              disabled={saving} toggle={toggleModel} />)}
           </div>
           {failed && <p className={picker.failure} role="alert">{t('fetchModelsFailed')} <Button variant="ghost" size="sm" disabled={saving}
-            onClick={() => { void discover() }}>{t('retryImport')}</Button></p>}
+            onClick={startDiscovery}>{t('retryImport')}</Button></p>}
         </div>
       </Modal>
     </div>
   )
+}
+
+/**
+ * Render one discovered candidate as a selectable row.
+ * @param props - Candidate id, its selection state and the owner's toggle.
+ * @returns the candidate checkbox row.
+ */
+function ModelChoice({ model, checked, disabled, toggle }: {
+  model: string
+  checked: boolean
+  disabled: boolean
+  toggle: (model: string, checked: boolean) => void
+}) {
+  const change = useCallback((event: ChangeEvent<HTMLInputElement>): void => {
+    toggle(model, event.currentTarget.checked)
+  }, [model, toggle])
+  return <label className={picker.choice}>
+    <input type="checkbox" checked={checked} disabled={disabled} onChange={change} />
+    <span className={css.modelName}>{model}</span>
+  </label>
 }

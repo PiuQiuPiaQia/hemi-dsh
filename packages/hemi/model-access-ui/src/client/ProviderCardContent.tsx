@@ -1,4 +1,5 @@
 /** Shared provider header and model rows; callers own account and credential operations. */
+import { useCallback } from 'react'
 import { Button } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { NS } from './copy.ts'
@@ -50,8 +51,27 @@ export function ProviderCardContent({ provider, name, description, detail, model
           onClick={button.run}>{button.label}</Button>)}
       </div>
     </div>
-    {models.map(model => <ModelConnectionTest key={model} provider={provider} model={model}
-      test={test} t={t} actions={actions} saved={saved} remove={() => remove(model)} modelUnavailable={modelUnavailable === true} />)}
+    {models.map(model => <ModelRow key={model} provider={provider} model={model} test={test} actions={actions}
+      saved={saved} remove={remove} t={t} modelUnavailable={modelUnavailable === true} />)}
     {modelLoading && <p role="status">{t('loading')}</p>}
   </>
+}
+
+/**
+ * Render one saved model row with its own removal handler.
+ * @param props - Provider identity, saved model, row operations and localized copy.
+ * @returns the model row.
+ */
+function ModelRow({ provider, model, test, actions, saved, remove, modelUnavailable, t }: PropsLocale<typeof NS> & {
+  provider: string
+  model: string
+  test: ModelTest
+  actions: ModelAccessActions
+  saved: () => Promise<void>
+  remove: (model: string) => Promise<void>
+  modelUnavailable: boolean
+}) {
+  const removeModel = useCallback((): Promise<void> => remove(model), [model, remove])
+  return <ModelConnectionTest provider={provider} model={model} test={test} t={t} actions={actions} saved={saved}
+    remove={removeModel} modelUnavailable={modelUnavailable} />
 }

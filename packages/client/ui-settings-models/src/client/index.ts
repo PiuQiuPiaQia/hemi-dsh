@@ -177,7 +177,7 @@ export function apply(
       'settings.models.footer': { kind: 'list', scope: 'root' },
     },
   }, ModelsSection)
-  if (config.showSettingsSection?.get() ?? ABSENT_SHOW_SETTINGS_SECTION) ctx.slots.inject('settings.section', () => ctx.slots.register({
+  if ((config.showSettingsSection.get() ?? ABSENT_SHOW_SETTINGS_SECTION)) ctx.slots.inject('settings.section', () => ctx.slots.register({
     name: 'settings.section',
     id: 'models',
     order: 10,

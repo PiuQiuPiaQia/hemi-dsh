@@ -1,5 +1,5 @@
 /** Session-owned automatic-routing switch inside the native model menu. */
-import { useId, useState } from 'react'
+import { useCallback, useId, useState } from 'react'
 import { Button, IconCheckOutlineRegular, IconSettingsOutlineRegular, StateDot, Switch, Tooltip, userErrorMessage } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { ConfigFormSnapshot } from '@deepseek-ai/dsh-client-ui-settings/client'
 import type { HostObservable, InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
@@ -52,6 +52,7 @@ export function RoutingModeChoice(props: RoutingModeChoiceProps) {
   const listedChild = props.useSessions(state => state.byId[sessionId]?.origin === 'subagent')
   const settings = useRoutingSettings(value => value)
   const hintId = useId()
+  const openConfigurationFromMenu = useCallback((): void => { dismiss(); openConfiguration() }, [dismiss, openConfiguration])
   if (addressedChild || listedChild || settings.status === 'unavailable') return null
   const enabled = settings.status === 'ready' && settings.value?.sessionModes?.[sessionId] === true
   const hasMain = settings.status === 'ready' && settings.value?.main != null
@@ -74,7 +75,7 @@ export function RoutingModeChoice(props: RoutingModeChoiceProps) {
       </button>
       <Tooltip label={t('configure')} side="top" delayMs={300} portal>
         <Button variant="ghost" size="sm" role="menuitem" className={css.gear} aria-label={t('configure')}
-          onClick={() => { dismiss(); openConfiguration() }}>
+          onClick={openConfigurationFromMenu}>
           <IconSettingsOutlineRegular size={14} aria-hidden="true" />
         </Button>
       </Tooltip>
@@ -87,18 +88,19 @@ function RootRoutingModeToggle({
 }: RoutingModeProps) {
   const settings = useRoutingSettings(value => value)
   const [pending, setPending] = useState(false)
-  if (settings.status === 'unavailable') return null
   const enabled = settings.status === 'ready' && settings.value?.sessionModes?.[sessionId] === true
   const hasMain = settings.status === 'ready' && settings.value?.main != null
-  const select = (enabled: boolean): void => {
-    if (locked || pending || !settings.writable || (enabled && !hasMain)) return
+  const select = useCallback((next: boolean): void => {
+    if (locked || pending || !settings.writable || (next && !hasMain)) return
     setPending(true)
-    void setEnabled(enabled).then((failure) => {
+    void setEnabled(next).then((failure) => {
       if (failure !== null) reportFailure(t('modeFailed', { message: userErrorMessage(t, failure) }))
     }, (error: unknown) => {
       reportFailure(t('modeFailed', { message: userErrorMessage(t, error) }))
     }).finally(() => { setPending(false) })
-  }
+  }, [hasMain, locked, pending, reportFailure, setEnabled, settings.writable, t])
+  const openConfigurationFromMenu = useCallback((): void => { dismiss(); openConfiguration() }, [dismiss, openConfiguration])
+  if (settings.status === 'unavailable') return null
   return (
     <div className={css.row} data-routing-mode={enabled ? 'auto' : 'fixed'} aria-busy={pending}>
       <div className={css.copy}>
@@ -107,7 +109,7 @@ function RootRoutingModeToggle({
       </div>
       <Tooltip label={t('configure')} side="top" delayMs={300} portal>
         <Button variant="ghost" size="sm" role="menuitem" className={css.gear} aria-label={t('configure')}
-          onClick={() => { dismiss(); openConfiguration() }}>
+          onClick={openConfigurationFromMenu}>
           <IconSettingsOutlineRegular size={14} aria-hidden="true" />
         </Button>
       </Tooltip>

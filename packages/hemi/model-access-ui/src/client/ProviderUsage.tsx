@@ -72,6 +72,7 @@ function Quota({ actions, provider, t }: Props & { provider: string }) {
       if (!request.signal.aborted) setLoading(false)
     }
   }, [actions, provider])
+  const refreshQuota = useCallback((): void => { void read() }, [read])
   useEffect(() => {
     void read()
     return () => { active.current?.abort() }
@@ -94,7 +95,7 @@ function Quota({ actions, provider, t }: Props & { provider: string }) {
           )
         })}
       </div>
-      <UsageRefreshButton label={t('quota')} loading={loading} refresh={() => { void read() }} />
+      <UsageRefreshButton label={t('quota')} loading={loading} refresh={refreshQuota} />
       {failed && <small role="status">{t('quotaUnavailable')}</small>}
     </div>
   )

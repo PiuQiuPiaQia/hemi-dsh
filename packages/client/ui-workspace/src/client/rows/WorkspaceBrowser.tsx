@@ -1002,6 +1002,11 @@ export function WorkspaceBrowser({
   const addActionsAvailable = useAddActions(occupied => occupied)
   const [addMenuOpen, setAddMenuOpen] = useState(false)
   if (!addActionsAvailable && addMenuOpen) setAddMenuOpen(false)
+  const closeAddMenu = useCallback((): void => { setAddMenuOpen(false) }, [])
+  const addWorkspaceFromMenu = useCallback((): void => {
+    setAddMenuOpen(false)
+    requestAddWorkspace()
+  }, [requestAddWorkspace])
   const groupBy = useStore(s => s.groupBy)
   const orderBy = useStore(s => s.orderBy)
   // Persisted view blobs written before the archived filter existed rehydrate
@@ -1384,10 +1389,10 @@ export function WorkspaceBrowser({
           )}
         </div>
         {/* Hemi fork: generic action rows extend only the sidebar menu, not the hero or directory shortcut. */}
-        <Menu open={addMenuOpen && addActionsAvailable} anchor={null} onClose={() => { setAddMenuOpen(false) }}
+        <Menu open={addMenuOpen && addActionsAvailable} anchor={null} onClose={closeAddMenu}
           anchorRef={wsPlusRef} side="right" portal autoFocus>
           {directoryFlowAvailable && <MenuItemButton icon={<IconProjectAddOutlineRegular size={16} />}
-            disabled={shortcutState.directoryBusy} onSelect={() => { setAddMenuOpen(false); requestAddWorkspace() }}>
+            disabled={shortcutState.directoryBusy} onSelect={addWorkspaceFromMenu}>
             {t('menu.addWorkspace')}
           </MenuItemButton>}
           {renderSlot('sidebar.workspaces.add.actions', {

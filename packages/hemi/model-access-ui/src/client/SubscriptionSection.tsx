@@ -57,20 +57,39 @@ export function SubscriptionSection({ actions, test, t, renderFactorySlot }: Sub
       <h3>{t('subscriptions')}</h3>
       {renderFactorySlot('account.connection', { title: t('deepseekAccount') }, { slots: { content: DeepSeekSubscription }, fallback: null })}
       {subscriptions === null ? (!failed && <p>{t('loading')}</p>) : subscriptions.length === 0 ? <p>{t('empty')}</p> : null}
-      {subscriptions?.map((row) => {
-        const Card = row.id === 'vvcode' ? VvcodeSubscription : SubscriptionCard
-        return <Card key={row.id} row={row} actions={actions} test={test} t={t} pending={pendingId !== undefined}
-          {...attempt?.provider === row.id ? { attempt } : {}}
-          connect={async () => { setAttempt(await actions.start(row.id)) }}
-          disconnect={async () => {
-            if (!window.confirm(t(row.id === 'vvcode' ? 'vvcodeConfirmDisconnect' : 'confirmDisconnect'))) return
-            await actions.disconnect(row.id)
-            setSubscriptions(await actions.subscriptions())
-            if (attempt?.provider === row.id) setAttempt(null)
-          }}
-          modelsChanged={refreshSubscriptions} />
-      })}
+      {subscriptions?.map(row => <SubscriptionRow key={row.id} row={row} attempt={attempt}
+        pending={pendingId !== undefined} actions={actions} test={test} t={t} setAttempt={setAttempt}
+        setSubscriptions={setSubscriptions} refreshSubscriptions={refreshSubscriptions} />)}
       {failed && <p role="alert">{t('failed')}</p>}
     </section>
   )
+}
+
+/**
+ * One subscription row, which owns its connect and disconnect operations.
+ * @param props - Subscription, current login attempt and owner refresh state.
+ * @returns the subscription card for that row.
+ */
+function SubscriptionRow({ row, attempt, pending, actions, test, t, setAttempt, setSubscriptions, refreshSubscriptions }:
+PropsLocale<typeof NS> & {
+  row: Subscription
+  attempt: LoginState | null
+  pending: boolean
+  actions: ModelAccessActions
+  test: ModelTest
+  setAttempt: (attempt: LoginState | null) => void
+  setSubscriptions: (subscriptions: Subscription[]) => void
+  refreshSubscriptions: () => Promise<void>
+}) {
+  const Card = row.id === 'vvcode' ? VvcodeSubscription : SubscriptionCard
+  const connect = useCallback(async (): Promise<void> => { setAttempt(await actions.start(row.id)) }, [actions, row.id, setAttempt])
+  const disconnect = useCallback(async (): Promise<void> => {
+    if (!window.confirm(t(row.id === 'vvcode' ? 'vvcodeConfirmDisconnect' : 'confirmDisconnect'))) return
+    await actions.disconnect(row.id)
+    setSubscriptions(await actions.subscriptions())
+    if (attempt?.provider === row.id) setAttempt(null)
+  }, [actions, attempt?.provider, row.id, setAttempt, setSubscriptions, t])
+  return <Card row={row} actions={actions} test={test} t={t} pending={pending}
+    {...attempt?.provider === row.id ? { attempt } : {}}
+    connect={connect} disconnect={disconnect} modelsChanged={refreshSubscriptions} />
 }

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Button, IconLoadingOutlineRegular, IconPlayOutlineRegular, IconTrashOutlineRegular, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { ModelAccessActions, ModelTest } from './types.ts'
@@ -28,7 +28,7 @@ PropsLocale<typeof NS> & {
   const [removing, setRemoving] = useState(false)
   const active = useRef<AbortController | null>(null)
   useEffect(() => () => { active.current?.abort() }, [])
-  async function run(): Promise<void> {
+  const run = useCallback(async (): Promise<void> => {
     if (active.current !== null || modelUnavailable) return
     const request = new AbortController()
     active.current = request
@@ -44,7 +44,8 @@ PropsLocale<typeof NS> & {
     } finally {
       if (active.current === request) active.current = null
     }
-  }
+  }, [actions, model, modelUnavailable, provider, test])
+  const runTest = useCallback((): void => { void run() }, [run])
   return (
     <div className={css.modelTestRow} role="group" aria-label={model}>
       {selection === undefined ? <span className={css.modelName}>{model}</span>
@@ -62,19 +63,35 @@ PropsLocale<typeof NS> & {
           <Button variant="ghost" size="sm" className={css.modelIconButton}
             aria-label={t(testing ? 'testingModel' : 'testModel')} aria-busy={testing}
             icon={testing ? <IconLoadingOutlineRegular size={16} className={css.modelTestSpinner} /> : <IconPlayOutlineRegular size={16} />}
-            disabled={testing || removing || modelUnavailable === true} onClick={() => { void run() }} />
+            disabled={testing || removing || modelUnavailable === true} onClick={runTest} />
         </Tooltip>
         {remove !== undefined && <Tooltip label={t('deleteModel')} side="top" portal>
-          <Button variant="ghost" size="sm" className={`${css.modelIconButton} ${css.dangerAction}`}
-            aria-label={t('deleteModel')} icon={<IconTrashOutlineRegular size={16} />}
-            disabled={testing || removing} onClick={() => {
-              if (!window.confirm(t('confirmDeleteModel', { model }))) return
-              setRemoving(true)
-              void remove().catch((_error: unknown) => { actions.reportModelFailure({ operation: 'remove', model }) })
-                .finally(() => { setRemoving(false) })
-            }} />
+          <RemoveModelButton model={model} remove={remove} disabled={testing || removing} actions={actions}
+            setRemoving={setRemoving} t={t} />
         </Tooltip>}
       </div>
     </div>
   )
+}
+
+/**
+ * Delete one saved model after confirmation, with row-local busy state.
+ * @param props - Model identity, removal operation, busy flag and localized copy.
+ * @returns the delete button.
+ */
+function RemoveModelButton({ model, remove, disabled, actions, setRemoving, t }: PropsLocale<typeof NS> & {
+  model: string
+  remove: () => Promise<void>
+  disabled: boolean
+  actions: ModelAccessActions
+  setRemoving: (removing: boolean) => void
+}) {
+  const removeModel = useCallback((): void => {
+    if (!window.confirm(t('confirmDeleteModel', { model }))) return
+    setRemoving(true)
+    void remove().catch((_error: unknown) => { actions.reportModelFailure({ operation: 'remove', model }) })
+      .finally(() => { setRemoving(false) })
+  }, [actions, model, remove, setRemoving, t])
+  return <Button variant="ghost" size="sm" className={`${css.modelIconButton} ${css.dangerAction}`}
+    aria-label={t('deleteModel')} icon={<IconTrashOutlineRegular size={16} />} disabled={disabled} onClick={removeModel} />
 }

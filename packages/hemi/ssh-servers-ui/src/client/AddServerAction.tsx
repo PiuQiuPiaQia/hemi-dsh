@@ -1,4 +1,5 @@
 /** Saved-connection creation remains below the native Workspace action. */
+import { useCallback } from 'react'
 import { IconGlobeOutlineRegular, MenuItemButton } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { AddServerProps } from './types.ts'
 
@@ -11,9 +12,10 @@ export function AddServerAction({ onDismiss, disabled, actions, useStore, useRem
   const busy = useStore(state => state.busy)
   const canCreate = useRemoteAccess('hemiSshServers/create')
   const canList = useRemoteAccess('hemiSshServers/list')
-  if (!canCreate || !canList) return null
-  return <MenuItemButton icon={<IconGlobeOutlineRegular />} disabled={disabled || busy} onSelect={() => {
+  const openEditor = useCallback((): void => {
     onDismiss()
     actions.open({ kind: 'create' })
-  }}>{t('add')}</MenuItemButton>
+  }, [onDismiss, actions])
+  if (!canCreate || !canList) return null
+  return <MenuItemButton icon={<IconGlobeOutlineRegular />} disabled={disabled || busy} onSelect={openEditor}>{t('add')}</MenuItemButton>
 }

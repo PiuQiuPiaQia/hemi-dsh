@@ -1,5 +1,5 @@
 /** Root-owned modal and operation feedback, independent of the menu and sidebar lifetime. */
-import { useId, useRef } from 'react'
+import { useCallback, useId, useMemo, useRef, type ChangeEvent } from 'react'
 import {
   Button, IconWarningOutlineRegular, Input, isMobileDevice, Modal, Toast,
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
@@ -30,11 +30,19 @@ export function ServerOverlay(props: ServerOverlayProps) {
   const invalid = invalidFields(state.draft)
   const fieldInvalid = (field: keyof ServerDraft): boolean => (state.validate && invalid.includes(field)) || state.invalidField === field
   const fieldId = (field: keyof ServerDraft): string => `${id}-${field}`
-  const close = (): void => {
+  const close = useCallback((): void => {
     if (state.busy) return
     props.actions.close()
     if (state.problem !== null) props.refresh()
-  }
+  }, [state.busy, state.problem, props.actions, props.refresh])
+  const fieldChanged = useMemo(() => {
+    const handlers = new Map<keyof ServerDraft, (event: ChangeEvent<HTMLInputElement>) => void>()
+    for (const name of FIELDS) handlers.set(name, (event) => { props.actions.setField(name, event.currentTarget.value) })
+    return handlers
+  }, [props.actions])
+  const dismissNotice = useCallback((): void => {
+    if (state.notice !== null) props.actions.dismissNotice(state.notice.seq)
+  }, [state.notice, props.actions])
   const submit = (): void => {
     if (request === null || state.busy || !writable || conflict) return
     if (request.kind === 'remove') {
@@ -67,7 +75,7 @@ export function ServerOverlay(props: ServerOverlayProps) {
       placeholder={name === 'name' ? props.t('namePlaceholder') : name === 'address' ? props.t('addressPlaceholder')
         : name === 'identityFile' ? props.t('keyPlaceholder') : undefined}
       {...name === 'name' && !isMobileDevice() ? { 'data-modal-autofocus': true } : {}}
-      onChange={(event) => { props.actions.setField(name, event.currentTarget.value) }} />
+      onChange={fieldChanged.get(name)} />
     {name === 'address' && <span id={`${fieldId(name)}-help`} className={css.help}>{props.t('addressHelp')}</span>}
     {optional && <span id={`${fieldId(name)}-help`} className={css.help}>{props.t('inherited')}</span>}
     {fieldInvalid(name) && <span id={`${fieldId(name)}-error`} className={css.fieldError}>{props.t(FIELD_ERROR[name])}</span>}
@@ -105,6 +113,6 @@ export function ServerOverlay(props: ServerOverlayProps) {
     </Modal>
     {state.notice !== null && <Toast key={state.notice.seq} text={props.t(state.notice.key)}
       {...successful ? { tone: 'success' as const } : { icon: <IconWarningOutlineRegular /> }}
-      onDone={() => { if (state.notice !== null) props.actions.dismissNotice(state.notice.seq) }} />}
+      onDone={dismissNotice} />}
   </>
 }

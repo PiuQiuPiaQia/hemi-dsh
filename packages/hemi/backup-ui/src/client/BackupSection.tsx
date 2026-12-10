@@ -3,7 +3,7 @@
  * scheduled runs, the backup-set list, and the staged restore dialog, all
  * through the `hemiBackup` Remote namespace.
  */
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Button, Input, Switch, userErrorMessage } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { BackupFailureCode, BackupOperationResult, BackupProgress, BackupSetView, BackupStateView, RestoreApplyResult, RestorePreview } from './types.ts'
@@ -192,7 +192,7 @@ export function BackupSection(props: BackupSectionProps) {
       setDraft(previous => apply(previous, event.target.value))
     }
 
-  const guard = async (mark: Exclude<Busy, null>, action: () => Promise<void>): Promise<void> => {
+  const guard = useCallback(async (mark: Exclude<Busy, null>, action: () => Promise<void>): Promise<void> => {
     if (busy !== null) return
     setBusy(mark)
     setNotice(null)
@@ -204,13 +204,90 @@ export function BackupSection(props: BackupSectionProps) {
     } finally {
       setBusy(null)
     }
-  }
+  }, [busy, t])
 
-  const failureText = (result: BackupOperationResult): string =>
-    result.code === undefined || result.code === 'FAILED' ? userErrorMessage(t, result) : t(failureKeys[result.code])
+  const failureText = useCallback((result: BackupOperationResult): string =>
+    result.code === undefined || result.code === 'FAILED' ? userErrorMessage(t, result) : t(failureKeys[result.code]), [t])
   const noticeText = notice === null ? '' : notice.text
   const lastRun = state?.settings.lastRun ?? null
   const hasTarget = state?.settings.target != null
+
+  const testTarget = useCallback((): void => {
+    void guard('test', async () => {
+      const result = await testConnection(draft)
+      setNotice({ ok: result.ok, text: result.ok ? t('testOk') : failureText(result) })
+    })
+  }, [guard, testConnection, draft, t, failureText])
+
+  const saveConnection = useCallback((): void => {
+    void guard('target', async () => {
+      await saveTarget(draft)
+      setNotice({ ok: true, text: t('saved') })
+      await refresh()
+      await refreshList()
+    })
+  }, [guard, saveTarget, draft, t, refresh, refreshList])
+
+  const runBackup = useCallback((): void => {
+    void guard('run', async () => {
+      const result = await runNow()
+      setNotice({ ok: result.ok, text: result.ok ? t('saved') : failureText(result) })
+      await refresh()
+      await refreshList()
+    })
+  }, [guard, runNow, t, failureText, refresh, refreshList])
+
+  const savePreferences = useCallback((): void => {
+    void guard('schedule', async () => {
+      await saveSchedule(schedule, Math.min(Math.max(Number(keep) || 5, 1), 50))
+    })
+  }, [guard, saveSchedule, schedule, keep])
+
+  const reloadList = useCallback((): void => { void guard('list', refreshList) }, [guard, refreshList])
+
+  const scheduleEnabledChanged = useCallback((next: boolean): void => {
+    setSchedule(previous => ({ ...previous, enabled: next }))
+  }, [])
+
+  const keepChanged = useCallback((event: { target: { value: string } }): void => {
+    setKeep(event.target.value)
+  }, [])
+
+  const cancelRestore = useCallback((): void => {
+    setRestore(null)
+    void restoreCancel().catch(() => {})
+  }, [restoreCancel])
+
+  const applyRestore = useCallback((): void => {
+    void guard('apply', async () => {
+      const result = await restoreApply()
+      const text = result.ok ? t('applied') : failureText(result)
+      const location = result.code === 'PARTIAL_RESTORE' && result.safeCopyRoot !== undefined
+        ? ` ${t('safeCopyLocation')} ${result.safeCopyRoot}` : ''
+      setNotice({ ok: result.ok, text: text + location })
+      setRestore(null)
+    })
+  }, [guard, restoreApply, t, failureText])
+
+  const backupRows = useMemo(() => sets.map(set => ({
+    set,
+    prepare: (): void => {
+      void guard('prepare', async () => {
+        const result = await restorePrepare(set.name)
+        if (result.ok && result.preview !== undefined) setRestore({ name: set.name, preview: result.preview })
+        else setNotice({ ok: false, text: failureText(result) })
+      })
+    },
+    remove: (): void => {
+      void guard('delete', async () => {
+        if (!window.confirm(t('deleteConfirm'))) return
+        const result = await deleteSet(set.name)
+        setNotice({ ok: result.ok, text: result.ok ? '' : failureText(result) })
+        if (!result.ok) return
+        await refreshList()
+      })
+    },
+  })), [sets, guard, failureText, t, restorePrepare, deleteSet, refreshList])
 
   return (
     <section className={css.section} aria-label={t('nav')}>
@@ -285,26 +362,13 @@ export function BackupSection(props: BackupSectionProps) {
           </>
         )}
         <div className={css.actions}>
-          <Button variant="outline" size="sm" disabled={busy !== null} onClick={() => void guard('test', async () => {
-            const result = await testConnection(draft)
-            setNotice({ ok: result.ok, text: result.ok ? t('testOk') : failureText(result) })
-          })}>
+          <Button variant="outline" size="sm" disabled={busy !== null} onClick={testTarget}>
             {busy === 'test' ? t('testing') : t('test')}
           </Button>
-          <Button variant="primary" size="sm" disabled={busy !== null} onClick={() => void guard('target', async () => {
-            await saveTarget(draft)
-            setNotice({ ok: true, text: t('saved') })
-            await refresh()
-            await refreshList()
-          })}>
+          <Button variant="primary" size="sm" disabled={busy !== null} onClick={saveConnection}>
             {busy === 'target' ? t('saving') : t('save')}
           </Button>
-          <Button variant="primary" size="sm" disabled={busy !== null || !hasTarget} onClick={() => void guard('run', async () => {
-            const result = await runNow()
-            setNotice({ ok: result.ok, text: result.ok ? t('saved') : failureText(result) })
-            await refresh()
-            await refreshList()
-          })}>
+          <Button variant="primary" size="sm" disabled={busy !== null || !hasTarget} onClick={runBackup}>
             {busy === 'run' || state?.isRunning === true ? t('running') : t('runNow')}
           </Button>
         </div>
@@ -317,9 +381,7 @@ export function BackupSection(props: BackupSectionProps) {
             checked={schedule.enabled}
             label={t('scheduleEnabled')}
             disabled={busy !== null}
-            onChange={(next) => {
-              setSchedule(previous => ({ ...previous, enabled: next }))
-            }}
+            onChange={scheduleEnabledChanged}
           />
         </div>
         <div className={css.row}>
@@ -347,16 +409,12 @@ export function BackupSection(props: BackupSectionProps) {
             max={50}
             value={keep}
             disabled={busy !== null}
-            onChange={(event) => {
-              setKeep(event.target.value)
-            }}
+            onChange={keepChanged}
           />
         </div>
         <p className={css.help}>{t('keepHelp')}</p>
         <div className={css.actions}>
-          <Button variant="primary" size="sm" disabled={busy !== null} onClick={() => void guard('schedule', async () => {
-            await saveSchedule(schedule, Math.min(Math.max(Number(keep) || 5, 1), 50))
-          })}>
+          <Button variant="primary" size="sm" disabled={busy !== null} onClick={savePreferences}>
             {busy === 'schedule' ? t('saving') : t('saveSchedule')}
           </Button>
         </div>
@@ -365,7 +423,7 @@ export function BackupSection(props: BackupSectionProps) {
       <div className={css.card}>
         <div className={css.listHead}>
           <span className={css.key}>{t('listTitle')}</span>
-          <Button variant="outline" size="sm" disabled={busy !== null || !hasTarget} onClick={() => void guard('list', refreshList)}>
+          <Button variant="outline" size="sm" disabled={busy !== null || !hasTarget} onClick={reloadList}>
             {busy === 'list' ? t('refreshing') : t('refresh')}
           </Button>
         </div>
@@ -375,22 +433,18 @@ export function BackupSection(props: BackupSectionProps) {
             ? <p className={css.help}>{t('listEmpty')}</p>
             : (
               <ul className={css.list}>
-                {sets.map(set => (
-                  <li key={`${set.source}:${set.name}`} className={css.listItem}>
+                {backupRows.map(row => (
+                  <li key={`${row.set.source}:${row.set.name}`} className={css.listItem}>
                     <span className={css.listMain}>
-                      {formatTime(set.createdAt) || set.name}
-                      {set.broken === true ? ` · ${t('broken')}` : ` · ${formatBytes(set.packedBytes)}`}
+                      {formatTime(row.set.createdAt) || row.set.name}
+                      {row.set.broken === true ? ` · ${t('broken')}` : ` · ${formatBytes(row.set.packedBytes)}`}
                     </span>
                     <span className={css.listAside}>
                       <Button
                         variant="outline"
                         size="sm"
-                        disabled={busy !== null || set.broken === true}
-                        onClick={() => void guard('prepare', async () => {
-                          const result = await restorePrepare(set.name)
-                          if (result.ok && result.preview !== undefined) setRestore({ name: set.name, preview: result.preview })
-                          else setNotice({ ok: false, text: failureText(result) })
-                        })}
+                        disabled={busy !== null || row.set.broken === true}
+                        onClick={row.prepare}
                       >
                         {busy === 'prepare' ? t('preparing') : t('restore')}
                       </Button>
@@ -398,13 +452,7 @@ export function BackupSection(props: BackupSectionProps) {
                         variant="outline"
                         size="sm"
                         disabled={busy !== null}
-                        onClick={() => void guard('delete', async () => {
-                          if (!window.confirm(t('deleteConfirm'))) return
-                          const result = await deleteSet(set.name)
-                          setNotice({ ok: result.ok, text: result.ok ? '' : failureText(result) })
-                          if (!result.ok) return
-                          await refreshList()
-                        })}
+                        onClick={row.remove}
                       >
                         {busy === 'delete' ? t('deleting') : t('delete')}
                       </Button>
@@ -429,20 +477,10 @@ export function BackupSection(props: BackupSectionProps) {
           <p className={css.help}>{t('mergeNote')}</p>
           <p className={css.help}>{t('restartNote')}</p>
           <div className={css.actions}>
-            <Button variant="outline" size="sm" disabled={busy !== null} onClick={() => {
-              setRestore(null)
-              void restoreCancel().catch(() => {})
-            }}>
+            <Button variant="outline" size="sm" disabled={busy !== null} onClick={cancelRestore}>
               {t('cancel')}
             </Button>
-            <Button variant="primary" size="sm" disabled={busy !== null} onClick={() => void guard('apply', async () => {
-              const result = await restoreApply()
-              const text = result.ok ? t('applied') : failureText(result)
-              const location = result.code === 'PARTIAL_RESTORE' && result.safeCopyRoot !== undefined
-                ? ` ${t('safeCopyLocation')} ${result.safeCopyRoot}` : ''
-              setNotice({ ok: result.ok, text: text + location })
-              setRestore(null)
-            })}>
+            <Button variant="primary" size="sm" disabled={busy !== null} onClick={applyRestore}>
               {busy === 'apply' ? t('applying') : t('apply')}
             </Button>
           </div>

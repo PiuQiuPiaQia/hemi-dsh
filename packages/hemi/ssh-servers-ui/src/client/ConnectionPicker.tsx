@@ -1,4 +1,5 @@
 /** Saved SSH connections in the workspace picker, separate from actual folder workspaces. */
+import { useCallback, useMemo } from 'react'
 import {
   IconGlobeOutlineRegular, MenuGroup, MenuItemButton,
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
@@ -56,11 +57,15 @@ function ConnectionResourcePicker(props: ConnectionPickerProps) {
   const disabled = props.disabled || busy
   const servers = resource.value ?? []
   const canManage = canEdit || canRemove
-  if (resource.status === 'none' || (resource.status === 'live' && servers.length === 0)) return null
-  const choose = (server: SshServer, action: (connection: SshServer) => void): void => {
+  const choose = useCallback((server: SshServer, action: (connection: SshServer) => void): void => {
     props.onDismiss()
     action(server)
-  }
+  }, [props.onDismiss])
+  const rows = useMemo(() => servers.map(server => ({
+    server,
+    open: (): void => { choose(server, (value) => { props.openConnection(value, props.onPicked) }) },
+  })), [servers, choose, props.openConnection, props.onPicked])
+  if (resource.status === 'none' || (resource.status === 'live' && servers.length === 0)) return null
   return <MenuGroup label={props.t('connections')}>
     {resource.status === 'loading' && <div role="status" aria-label={props.t('connectionsLoading')}>
       {[0, 1].map(row => <div key={row} className={css.skeleton} aria-hidden="true"><span /><span /></div>)}
@@ -69,14 +74,14 @@ function ConnectionResourcePicker(props: ConnectionPickerProps) {
       <div className={css.readError} role="alert">{props.t('connectionsReadFailed')}</div>
       <MenuItemButton disabled={disabled} onSelect={props.refresh}>{props.t('retry')}</MenuItemButton>
     </>}
-    {servers.map((server) => {
+    {rows.map(({ server, open }) => {
       // The inner menu button owns the keyboard stop; its wrapper only forwards gestures.
       const { onContextMenu, onKeyDown } = getTriggerProps(disabled || !canManage ? undefined : () => {
         return { kind: 'hemi-ssh-connection', value: props.menuTarget(server, props.onDismiss) }
       })
       return <div key={server.id} onContextMenu={onContextMenu} onKeyDown={onKeyDown}>
         <MenuItemButton icon={<IconGlobeOutlineRegular />} disabled={disabled}
-          onSelect={() => { choose(server, (value) => { props.openConnection(value, props.onPicked) }) }}>
+          onSelect={open}>
           <span className={css.rowCopy}>
             <span className={css.rowName}>{server.name}</span>{' '}
             <span className={css.endpoint}>{endpointLabel(server)}</span>

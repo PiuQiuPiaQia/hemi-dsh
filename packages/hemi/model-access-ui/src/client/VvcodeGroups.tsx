@@ -1,5 +1,5 @@
 /** VVCode directory reads are read-only; staged model selections prepare connections only on save. */
-import { useEffect, useId, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState, type ChangeEvent } from 'react'
 import { Button, Input, Modal } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { VvcodeDirectory, VvcodeGroupView, VvcodeModelSelection } from '@deepseek-ai/dsh-hemi-model-access/types'
 import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
@@ -55,15 +55,15 @@ export function VvcodeGroups({ controls, disabled, actions, test, t }: Props) {
     return group.models.some(model => model.enabled !== models.includes(model.id)) ? [{ provider: group.provider, models }] : []
   })
   const canSave = !saving && !controls.mutationBusy && selections.length > 0
-  function choose(provider: string, model: string, checked: boolean): void {
+  const choose = useCallback((provider: string, model: string, checked: boolean): void => {
     setDraft(old => ({ ...old, [choiceKey(provider, model)]: checked }))
-  }
-  function close(): void {
+  }, [])
+  const close = useCallback((): void => {
     if (saving) return
     setOpen(false)
     setDraft({})
-  }
-  async function save(): Promise<void> {
+  }, [saving])
+  const save = useCallback(async (): Promise<void> => {
     if (active.current !== null || selections.length === 0) return
     const connections = groups.filter(group => !group.hasConnection && selections.some(selection => selection.provider === group.provider
       && selection.models.some(id => !group.models.some(model => model.id === id && model.enabled))))
@@ -83,28 +83,33 @@ export function VvcodeGroups({ controls, disabled, actions, test, t }: Props) {
       if (active.current === request) active.current = null
       if (!request.signal.aborted) setSaving(false)
     }
-  }
+  }, [active, controls, groups, selections, t])
+  const openManage = useCallback((): void => {
+    setDraft({}); setSearch(''); setSaveFailed(false); setOpen(true); controls.ensure()
+  }, [controls])
+  const saveSelection = useCallback((): void => { void save() }, [save])
+  const changeSearch = useCallback((event: ChangeEvent<HTMLInputElement>): void => {
+    setSearch(event.currentTarget.value)
+  }, [])
   return <>
     <div className={css.row}>
       <p role="status">{controls.directory === null
         ? t(controls.failed && !controls.loading ? 'vvcodeSummaryUnknown' : 'vvcodeSummaryLoading')
         : t('vvcodeModelSummary', { models: selected, groups: selectedGroups })}</p>
-      <Button variant="outline" size="sm" disabled={saving} onClick={() => {
-        setDraft({}); setSearch(''); setSaveFailed(false); setOpen(true); controls.ensure()
-      }}>{t('vvcodeManage')}</Button>
+      <Button variant="outline" size="sm" disabled={saving} onClick={openManage}>{t('vvcodeManage')}</Button>
     </div>
     <Modal open={open} title={t('vvcodeManage')} closeLabel={t('close')} onClose={close}
       className={`${css.modelDialog} ${css.vvcodeDialog}`} contentClassName={`${css.vvcodeDialogContent} scrollable`}
       footer={<div className={picker.footer}>
         <Button variant="outline" disabled={saving} onClick={close}>{t('cancel')}</Button>
         <Button variant={canSave ? 'primary' : 'outline'} className={canSave ? picker.confirm : ''} disabled={!canSave}
-          aria-busy={saving} onClick={() => { void save() }}>{t(saving ? 'vvcodeSavingSelection' : 'vvcodeSaveSelection')}</Button>
+          aria-busy={saving} onClick={saveSelection}>{t(saving ? 'vvcodeSavingSelection' : 'vvcodeSaveSelection')}</Button>
       </div>}>
       <div className={css.vvcodeGroups} aria-busy={saving}>
         <div className={css.vvcodeGroupActions}>
           <Input className={`${css.input ?? ''} ${css.vvcodeSearch ?? ''}`} data-modal-autofocus
             aria-label={t('vvcodeSearch')} placeholder={t('vvcodeSearch')} value={search}
-            onChange={(event) => { setSearch(event.currentTarget.value) }} />
+            onChange={changeSearch} />
           <Button variant="outline" size="sm" disabled={saving || controls.loading} aria-busy={controls.loading}
             onClick={controls.refresh}>{t(controls.loading ? 'loading' : 'vvcodeRefreshDirectory')}</Button>
         </div>

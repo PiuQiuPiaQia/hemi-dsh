@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, type ChangeEvent } from 'react'
 import { Button, Input, Modal } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { NewApiLogin, NewApiToken } from '@deepseek-ai/dsh-hemi-model-access/types'
 import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
@@ -37,15 +37,15 @@ export function NewApiSection({ actions, t, open, onClose, onImported }: PropsLo
   const site = siteLink(login.site)
   const ready = site !== undefined && login.userId.trim() !== '' && login.accessToken.trim() !== ''
 
-  function field(key: keyof NewApiLogin, value: string): void {
+  const field = useCallback((key: keyof NewApiLogin, value: string): void => {
     setLogin({ ...login, [key]: value })
     setTokens(null)
     setSelected('')
     setImported(null)
     setFailed(false)
-  }
+  }, [login])
 
-  async function run(importing: boolean): Promise<void> {
+  const run = useCallback(async (importing: boolean): Promise<void> => {
     if (request !== null || !ready) return
     const signal = new AbortController()
     setRequest(signal)
@@ -72,7 +72,18 @@ export function NewApiSection({ actions, t, open, onClose, onImported }: PropsLo
     } finally {
       if (!signal.signal.aborted) setRequest(null)
     }
-  }
+  }, [actions, login, onImported, ready, request, selected])
+
+  const changeSite = useCallback((event: ChangeEvent<HTMLInputElement>): void => {
+    field('site', event.currentTarget.value)
+  }, [field])
+  const changeUserId = useCallback((event: ChangeEvent<HTMLInputElement>): void => {
+    field('userId', event.currentTarget.value)
+  }, [field])
+  const changeAccessToken = useCallback((event: ChangeEvent<HTMLInputElement>): void => {
+    field('accessToken', event.currentTarget.value)
+  }, [field])
+  const importToken = useCallback((): void => { void run(true) }, [run])
 
   return (
     <>
@@ -86,16 +97,16 @@ export function NewApiSection({ actions, t, open, onClose, onImported }: PropsLo
           <p>{t('newApiHelp')}</p>
           <label>{t('site')}
             <Input className={css.input ?? ''} type="url" autoComplete="url" value={login.site} disabled={request !== null}
-              onChange={(event) => { field('site', event.currentTarget.value) }} />
+              onChange={changeSite} />
           </label>
           {site !== undefined && <a href={site} target="_blank" rel="noreferrer">{t('openSite')}</a>}
           <label>{t('userId')}
             <Input className={css.input ?? ''} inputMode="numeric" value={login.userId} disabled={request !== null}
-              onChange={(event) => { field('userId', event.currentTarget.value) }} />
+              onChange={changeUserId} />
           </label>
           <label>{t('accessToken')}
             <Input className={css.input ?? ''} type="password" autoComplete="off" value={login.accessToken} disabled={request !== null}
-              onChange={(event) => { field('accessToken', event.currentTarget.value) }} />
+              onChange={changeAccessToken} />
           </label>
           <Button type="submit" variant="outline" size="sm" disabled={!ready || request !== null}>{t('listTokens')}</Button>
           {tokens !== null && (tokens.length === 0 ? <p>{t('noTokens')}</p> : (
@@ -107,7 +118,7 @@ export function NewApiSection({ actions, t, open, onClose, onImported }: PropsLo
                 </select>
               </label>
               <Button type="button" variant="outline" size="sm" disabled={selected === '' || request !== null}
-                onClick={() => { void run(true) }}>{t('import')}</Button>
+                onClick={importToken}>{t('import')}</Button>
             </div>
           ))}
           {request !== null && <p role="status">{t('loading')}</p>}

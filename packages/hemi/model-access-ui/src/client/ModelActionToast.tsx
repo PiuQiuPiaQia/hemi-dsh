@@ -1,4 +1,5 @@
 /** Model-row failure feedback hosted by the shell, independently of the connection page. */
+import { useCallback } from 'react'
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import { IconWarningOutlineRegular, Toast } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { InjectFace, PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
@@ -30,7 +31,19 @@ type Props = PropsLocale<typeof NS> & InjectFace<Omit<ReturnType<typeof createMo
  */
 export function ModelActionToast({ useModelActionNotice, dismiss, t }: Props) {
   const notice = useModelActionNotice(value => value[0] ?? null)
-  if (notice === null) return null
+  return notice === null ? null : <FailureToast notice={notice} dismiss={dismiss} t={t} />
+}
+
+/** One queued failure, owned by the toast that dismisses it. */
+type Notice = ModelActionFailure & { seq: number }
+
+/**
+ * Announce one queued failure.
+ * @param props - Queued failure, sequence-checked dismissal and localized copy.
+ * @returns the keyed toast for that failure.
+ */
+function FailureToast({ notice, dismiss, t }: PropsLocale<typeof NS> & { notice: Notice; dismiss: (sequence: number) => void }) {
+  const done = useCallback(() => { dismiss(notice.seq) }, [dismiss, notice.seq])
   return <Toast key={notice.seq} text={t(notice.operation === 'test' ? 'modelTestFailed' : 'modelRemoveFailed', { model: notice.model })}
-    icon={<IconWarningOutlineRegular />} onDone={() => { dismiss(notice.seq) }} />
+    icon={<IconWarningOutlineRegular />} onDone={done} />
 }

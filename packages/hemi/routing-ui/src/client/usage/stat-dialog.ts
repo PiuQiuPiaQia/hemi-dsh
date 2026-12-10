@@ -1,14 +1,14 @@
 /** Trigger-anchored usage details. */
 
-import { useEffect, useId, useRef, useState, type CSSProperties, type MutableRefObject } from 'react'
+import { useEffect, useId, useRef, useState, type CSSProperties, type RefObject } from 'react'
 import { useDismissOnOutsidePointer } from '@deepseek-ai/dsh-client-ui-primitives/client'
 
 /** Open state, refs, and the unique CSS anchor for one stat dialog. */
 export interface StatDialogSeat {
   open: boolean
   setOpen: (open: boolean) => void
-  rootRef: MutableRefObject<HTMLSpanElement | null>
-  panelRef: MutableRefObject<HTMLDivElement | null>
+  rootRef: RefObject<HTMLSpanElement | null>
+  panelRef: RefObject<HTMLDivElement | null>
   anchorStyle: CSSProperties & Record<'--dsh-usage-anchor', string>
 }
 

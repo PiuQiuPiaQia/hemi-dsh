@@ -1,5 +1,5 @@
 /** Shared subscription card for account actions, usage and model management. */
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { Button, Input } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { LoginState, Subscription } from '@deepseek-ai/dsh-hemi-model-access/types'
 import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
@@ -39,20 +39,21 @@ export function SubscriptionCard({ row, actions, test, t, pending, attempt, conn
   const accountBusy = busy || vvcodeGroups?.mutationBusy === true
   const expired = row.vvcode?.expired === true
   const [failed, setFailed] = useState(false)
-  async function change(run: () => Promise<void>): Promise<void> {
+  const change = useCallback(async (run: () => Promise<void>): Promise<void> => {
     setBusy(true)
     setFailed(false)
     try { await run() } catch { setFailed(true) } finally { setBusy(false) }
-  }
+  }, [])
+  const removeModel = useCallback(async (model: string): Promise<void> => {
+    await actions.changeSubscriptionModel(row.id, model, false)
+    await modelsChanged()
+  }, [actions, modelsChanged, row.id])
   return <section className={css.card} aria-label={row.name}>
     <ProviderCardContent provider={row.id} name={row.name} description={t(expired ? 'vvcodeExpired' : row.connected ? 'connected' : 'disconnected')}
       models={row.connected && vvcodeGroups === undefined ? row.models : []} actions={actions} test={test} t={t} saved={modelsChanged}
       modelLoading={row.connected && modelLoading === true}
       modelUnavailable={expired}
-      remove={async (model) => {
-        await actions.changeSubscriptionModel(row.id, model, false)
-        await modelsChanged()
-      }}
+      remove={removeModel}
       {...row.connected ? {
         ...vvcodeGroups === undefined ? { discovery: {
           disabled: busy || pending || expired || modelLoading === true,
@@ -94,6 +95,7 @@ function LoginAttempt({ attempt, actions, change, busy, t }: Props & {
   busy: boolean
   change: (run: () => Promise<void>) => Promise<void>
 }) {
+  const cancelAttempt = useCallback((): void => { void change(() => actions.cancel(attempt.id)) }, [actions, attempt.id, change])
   return (
     <div className={css.form}>
       <p role="status">{t('pending')}</p>
@@ -118,7 +120,7 @@ function LoginAttempt({ attempt, actions, change, busy, t }: Props & {
           <Button type="submit" variant="outline" size="sm" disabled={busy}>{t('answer')}</Button>
         </form>
       )}
-      <Button variant="outline" size="sm" disabled={busy} onClick={() => { void change(() => actions.cancel(attempt.id)) }}>
+      <Button variant="outline" size="sm" disabled={busy} onClick={cancelAttempt}>
         {t('cancel')}
       </Button>
     </div>

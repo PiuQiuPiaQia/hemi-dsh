@@ -1,7 +1,8 @@
 /** Shared route editor, rendered only inside the shell-owned configuration modal. */
+import { useCallback, useMemo } from 'react'
 import { Button, IconWarningOutlineRegular, StateDot } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { InjectFace, PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
-import type { RoutingEditorInjected, RoutingField, RoutingRole } from './types.ts'
+import type { Route, RoutingEditorInjected, RoutingField, RoutingRole } from './types.ts'
 import type { NS, RoutingLocaleKey } from './locales.ts'
 import { RoutePicker } from './RoutePicker.tsx'
 import { configuredRoleRoute } from './editor-state.ts'
@@ -63,6 +64,11 @@ export function RoutingSection({
   const settings = useRoutingSettings(value => value)
   const catalog = useRoutingCatalog(value => value)
   const saving = useRoutingWrite(value => value.status === 'saving')
+  const saveMainRoute = useCallback((route: Route | null): void => { saveRoute('main', route) }, [saveRoute])
+  const rolePickers = useMemo(() => ROLES.map(role => ({
+    role,
+    onSelect: (route: Route | null): void => { saveRoute(role.id, route) },
+  })), [saveRoute])
   if (settings.status === 'unavailable') return <p className={css.notice} role="status">{t('unavailable')}</p>
   if (settings.status === 'loading' || catalog.status === 'loading' || catalog.status === 'idle') {
     return <div className={css.loading} role="status" aria-label={t('loading')}><StateDot state="ongoing" /></div>
@@ -94,12 +100,12 @@ export function RoutingSection({
             <p className={css.help}>{t('mainHelp')}</p>
           </div>
           <RoutePicker fieldLabel={t('main')} route={config.main ?? null} groups={catalog.groups} followMain={false} t={t}
-            disabled={disabled} catalogReady={catalog.status === 'ready'} onSelect={(route) => { saveRoute('main', route) }} />
+            disabled={disabled} catalogReady={catalog.status === 'ready'} onSelect={saveMainRoute} />
         </div>
       </div>
       <section className={css.roles} aria-label={t('roles')}>
         <h3 className={css.groupTitle}>{t('roles')}</h3>
-        {ROLES.map(role => (
+        {rolePickers.map(({ role, onSelect }) => (
           <div className={css.row} key={role.id}>
             <div className={css.roleCell}>
               <h4 className={css.fieldLabel}>{t(role.labelKey)}</h4>
@@ -107,7 +113,7 @@ export function RoutingSection({
             </div>
             <RoutePicker fieldLabel={t(role.labelKey)} route={configuredRoleRoute(config.roles, role.id) ?? null} groups={catalog.groups}
               followMain t={t} disabled={disabled} catalogReady={catalog.status === 'ready'}
-              onSelect={(route) => { saveRoute(role.id, route) }} />
+              onSelect={onSelect} />
           </div>
         ))}
       </section>
