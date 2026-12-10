@@ -3,7 +3,7 @@
  * scheduled runs, the backup-set list, and the staged restore dialog, all
  * through the `hemiBackup` Remote namespace.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Button, Input, Switch, userErrorMessage } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { BackupFailureCode, BackupOperationResult, BackupProgress, BackupSetView, BackupStateView, RestoreApplyResult, RestorePreview } from './types.ts'
@@ -289,6 +289,40 @@ export function BackupSection(props: BackupSectionProps) {
     },
   })), [sets, guard, failureText, t, restorePrepare, deleteSet, refreshList])
 
+  // The list body is chosen by successive tests, so it is composed here rather than as a nested conditional.
+  const listBody = useMemo<ReactNode>(() => {
+    if (!hasTarget) return <p className={css.help}>{t('listConfigureFirst')}</p>
+    if (sets.length === 0) return <p className={css.help}>{t('listEmpty')}</p>
+    return <ul className={css.list}>
+      {backupRows.map(row => (
+        <li key={`${row.set.source}:${row.set.name}`} className={css.listItem}>
+          <span className={css.listMain}>
+            {formatTime(row.set.createdAt) || row.set.name}
+            {row.set.broken === true ? ` · ${t('broken')}` : ` · ${formatBytes(row.set.packedBytes)}`}
+          </span>
+          <span className={css.listAside}>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={busy !== null || row.set.broken === true}
+              onClick={row.prepare}
+            >
+              {busy === 'prepare' ? t('preparing') : t('restore')}
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={busy !== null}
+              onClick={row.remove}
+            >
+              {busy === 'delete' ? t('deleting') : t('delete')}
+            </Button>
+          </span>
+        </li>
+      ))}
+    </ul>
+  }, [backupRows, busy, hasTarget, sets.length, t])
+
   return (
     <section className={css.section} aria-label={t('nav')}>
       <header className={css.header}>
@@ -427,43 +461,10 @@ export function BackupSection(props: BackupSectionProps) {
             {busy === 'list' ? t('refreshing') : t('refresh')}
           </Button>
         </div>
-        {!hasTarget
-          ? <p className={css.help}>{t('listConfigureFirst')}</p>
-          : sets.length === 0
-            ? <p className={css.help}>{t('listEmpty')}</p>
-            : (
-              <ul className={css.list}>
-                {backupRows.map(row => (
-                  <li key={`${row.set.source}:${row.set.name}`} className={css.listItem}>
-                    <span className={css.listMain}>
-                      {formatTime(row.set.createdAt) || row.set.name}
-                      {row.set.broken === true ? ` · ${t('broken')}` : ` · ${formatBytes(row.set.packedBytes)}`}
-                    </span>
-                    <span className={css.listAside}>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        disabled={busy !== null || row.set.broken === true}
-                        onClick={row.prepare}
-                      >
-                        {busy === 'prepare' ? t('preparing') : t('restore')}
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        disabled={busy !== null}
-                        onClick={row.remove}
-                      >
-                        {busy === 'delete' ? t('deleting') : t('delete')}
-                      </Button>
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
+        {listBody}
       </div>
 
-      {restore !== null ? (
+      {restore !== null && (
         <div className={css.card} role="dialog" aria-label={t('restore')}>
           <div className={css.row}>
             <span className={css.key}>{restore.name}</span>
@@ -485,7 +486,7 @@ export function BackupSection(props: BackupSectionProps) {
             </Button>
           </div>
         </div>
-      ) : null}
+      )}
 
       {notice !== null && noticeText !== '' ? <p className={notice.ok ? css.noticeOk : css.noticeBad} role="status">{noticeText}</p> : null}
       {state?.progress != null && state.isRunning ? <p className={css.help} role="status">{t(progressKeys[state.progress.phase])}</p> : null}

@@ -607,8 +607,9 @@ scopeOf(sessionId: SessionId, signal?: AbortSignal): Promise<WorkspaceFileScope 
 @Remote async list(workspaceFileScope: WorkspaceFileScope, path: string, signal: AbortSignal): Promise<WorkspaceDirectoryListing>
 
 /**
- * Search files and their inferred ancestor directories with packaged ripgrep.
- * Native ignore rules apply unless disabled; VCS metadata, symlinks and empty
+ * Search files and their inferred ancestor directories with ripgrep.
+ * The root, its listing process and its executable all come from the Session's filesystem, so a targeted Session
+ * searches its own machine. Native ignore rules apply unless disabled; VCS metadata, symlinks and empty
  * directories are absent. Within the bounded set of listed files, matches
  * sort by depth, then workspace-relative path.
  * @param workspaceFileScope - header-derived workspace root for the Session identity on the wire.

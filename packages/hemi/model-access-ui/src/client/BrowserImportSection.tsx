@@ -1,5 +1,5 @@
 /** Desktop New API sign-in, token creation and recovery in one retained dialog. */
-import { useCallback, useEffect, useId, useRef, useState, type ChangeEvent } from 'react'
+import { useCallback, useEffect, useId, useRef, useState, type ChangeEvent, type ReactNode } from 'react'
 import { Button, Input, Modal } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type {
@@ -202,6 +202,89 @@ export function BrowserImportSection({ bridge, t, open, onClose, onImported }: P
       onClick={retryStatus}>{t('retryImport')}</Button>}
   </p>
 
+  // The dialog shows the login phase or the import phase; one test chooses between two plain branches.
+  let body: ReactNode
+  if (login !== null) {
+    body = (
+      <section className={css.loginBody} aria-label={t('browserImport')}>
+        <header className={css.loginHeader}>
+          <h2>{t('newApiSetup')}</h2>
+          {progress}
+          <p>{login.siteOrigin}{login.accountLabel ? ` · ${login.accountLabel}` : ''}</p>
+          <p>{t('browserLoginHelp')}</p>
+        </header>
+        <LoginViewport bridge={bridge} t={t} operationId={login.operationId} loading={login.siteLoading === true} />
+        <footer className={css.loginFooter}>
+          {alert}
+          {login.siteNavigationBlocked && <p role="status">{t('browserNavigationBlocked')}</p>}
+          <div className={css.actions}>
+            <Button variant="primary" disabled={busy || login.siteLoading === true} aria-busy={busy}
+              onClick={checkLogin}>{t(busy ? 'browserChecking' : 'checkBrowserLogin')}</Button>
+            <Button variant="outline" onClick={closeDialog}>{t('close')}</Button>
+            {login.can?.cancel && <Button variant="ghost" disabled={busy}
+              onClick={cancelImport}>{t('cancel')}</Button>}
+          </div>
+        </footer>
+      </section>
+    )
+  } else {
+    body = (
+      <section className={css.importBody} aria-label={t('browserImport')}>
+        {progress}
+        {!loaded && !errorMessage && <p role="status">{t('loading')}</p>}
+        {state !== null && <p>{state.siteOrigin}{state.accountLabel ? ` · ${state.accountLabel}` : ''}</p>}
+        {status !== null && <p role="status">{t(status)}</p>}
+        {state?.phase === 'selecting' && selectionDraft !== null
+        && <SelectionForm state={state} t={t} busy={busy} command={command} draft={selectionDraft} change={setDraft} />}
+        {state?.tokenName && <p>{t('createdToken', { token: state.tokenName })}</p>}
+        {state?.validation?.map(item => (
+          <p key={JSON.stringify([item.modelName, item.api])}>{item.modelName} · {item.ok === true ? t('passed') : item.code ?? t('failed')}</p>
+        ))}
+        {state?.phase === 'success' && <p role="status">{t('imported', { count: state.result?.modelKeys.length ?? 0 })}</p>}
+        {state?.phase === 'cancelled' && <p role="status">{t('browserCancelled')}</p>}
+        {state?.cleanupPending && <p role="alert">{t('cleanupPending')}</p>}
+        {alert}
+        {state?.phase === 'failed' && state.siteNavigationBlocked && <p>{t('browserNavigationBlocked')}</p>}
+        <div className={css.actions}>
+          {state?.can?.pause && <Button variant="outline" size="sm" disabled={busy} onClick={pauseImport}>{t('pauseImport')}</Button>}
+          {state?.can?.resume && <Button variant="outline" size="sm" disabled={busy} onClick={resumeImport}>{t('resumeImport')}</Button>}
+          {state?.can?.retry && (
+            <Button variant="outline" size="sm" disabled={busy} onClick={retryImport}>{t('retryImport')}</Button>
+          )}
+          {state?.can?.cancel && <Button variant="outline" size="sm" disabled={busy} onClick={cancelImport}>{t('cancel')}</Button>}
+        </div>
+        {showStart && pending.length > 0 && (
+          <div className={css.dialogForm}>
+            <h3>{t('pendingImports')}</h3>
+            {pending.map(item => <PendingImportRow key={item.operationId} item={item} busy={busy}
+              command={command} t={t} />)}
+          </div>
+        )}
+        {showStart && (
+          <form className={css.dialogForm} onSubmit={(event) => {
+            event.preventDefault()
+            if (siteAddress.trim() !== '') void command('start', { siteUrl: `${siteProtocol}://${siteAddress.trim()}` })
+          }}>
+            <label htmlFor={siteAddressId}>{t('browserSite')}</label>
+            <div className={css.siteFields}>
+              <select aria-label={t('siteProtocol')} value={siteProtocol} disabled={!loaded || busy}
+                onChange={(event) => { setSiteProtocol(event.currentTarget.value === 'http' ? 'http' : 'https') }}>
+                <option value="https">{t('siteHttps')}</option>
+                <option value="http">{t('siteHttp')}</option>
+              </select>
+              <Input id={siteAddressId} className={css.input ?? ''} inputMode="url" value={siteAddress}
+                disabled={!loaded || busy} autoComplete="url" onChange={changeSiteAddress} />
+            </div>
+            {siteProtocol === 'http' && <p>{t('insecureSite')}</p>}
+            <Button variant="outline" size="sm" type="submit" disabled={!loaded || busy || siteAddress.trim() === ''}>
+              {t('browserLogin')}
+            </Button>
+          </form>
+        )}
+      </section>
+    )
+  }
+
   return (
     <>
       {!open && (state !== null || errorMessage) && <p className={css.importSummary}
@@ -214,80 +297,7 @@ export function BrowserImportSection({ bridge, t, open, onClose, onImported }: P
         {...login === null ? { closeLabel: t('close') } : { headless: true }}
         className={(login === null ? css.importDialog : css.loginDialog) ?? ''} contentClassName={`${css.importContent} scrollable`}
         footer={<Button variant="outline" onClick={closeDialog}>{t(state?.phase === 'success' ? 'done' : 'close')}</Button>}>
-        {login !== null ? (
-          <section className={css.loginBody} aria-label={t('browserImport')}>
-            <header className={css.loginHeader}>
-              <h2>{t('newApiSetup')}</h2>
-              {progress}
-              <p>{login.siteOrigin}{login.accountLabel ? ` · ${login.accountLabel}` : ''}</p>
-              <p>{t('browserLoginHelp')}</p>
-            </header>
-            <LoginViewport bridge={bridge} t={t} operationId={login.operationId} loading={login.siteLoading === true} />
-            <footer className={css.loginFooter}>
-              {alert}
-              {login.siteNavigationBlocked && <p role="status">{t('browserNavigationBlocked')}</p>}
-              <div className={css.actions}>
-                <Button variant="primary" disabled={busy || login.siteLoading === true} aria-busy={busy}
-                  onClick={checkLogin}>{t(busy ? 'browserChecking' : 'checkBrowserLogin')}</Button>
-                <Button variant="outline" onClick={closeDialog}>{t('close')}</Button>
-                {login.can?.cancel && <Button variant="ghost" disabled={busy}
-                  onClick={cancelImport}>{t('cancel')}</Button>}
-              </div>
-            </footer>
-          </section>
-        ) : <section className={css.importBody} aria-label={t('browserImport')}>
-          {progress}
-          {!loaded && !errorMessage && <p role="status">{t('loading')}</p>}
-          {state !== null && <p>{state.siteOrigin}{state.accountLabel ? ` · ${state.accountLabel}` : ''}</p>}
-          {status !== null && <p role="status">{t(status)}</p>}
-          {state?.phase === 'selecting' && selectionDraft !== null
-          && <SelectionForm state={state} t={t} busy={busy} command={command} draft={selectionDraft} change={setDraft} />}
-          {state?.tokenName && <p>{t('createdToken', { token: state.tokenName })}</p>}
-          {state?.validation?.map(item => (
-            <p key={JSON.stringify([item.modelName, item.api])}>{item.modelName} · {item.ok === true ? t('passed') : item.code ?? t('failed')}</p>
-          ))}
-          {state?.phase === 'success' && <p role="status">{t('imported', { count: state.result?.modelKeys.length ?? 0 })}</p>}
-          {state?.phase === 'cancelled' && <p role="status">{t('browserCancelled')}</p>}
-          {state?.cleanupPending && <p role="alert">{t('cleanupPending')}</p>}
-          {alert}
-          {state?.phase === 'failed' && state.siteNavigationBlocked && <p>{t('browserNavigationBlocked')}</p>}
-          <div className={css.actions}>
-            {state?.can?.pause && <Button variant="outline" size="sm" disabled={busy} onClick={pauseImport}>{t('pauseImport')}</Button>}
-            {state?.can?.resume && <Button variant="outline" size="sm" disabled={busy} onClick={resumeImport}>{t('resumeImport')}</Button>}
-            {state?.can?.retry && (
-              <Button variant="outline" size="sm" disabled={busy} onClick={retryImport}>{t('retryImport')}</Button>
-            )}
-            {state?.can?.cancel && <Button variant="outline" size="sm" disabled={busy} onClick={cancelImport}>{t('cancel')}</Button>}
-          </div>
-          {showStart && pending.length > 0 && (
-            <div className={css.dialogForm}>
-              <h3>{t('pendingImports')}</h3>
-              {pending.map(item => <PendingImportRow key={item.operationId} item={item} busy={busy}
-                command={command} t={t} />)}
-            </div>
-          )}
-          {showStart && (
-            <form className={css.dialogForm} onSubmit={(event) => {
-              event.preventDefault()
-              if (siteAddress.trim() !== '') void command('start', { siteUrl: `${siteProtocol}://${siteAddress.trim()}` })
-            }}>
-              <label htmlFor={siteAddressId}>{t('browserSite')}</label>
-              <div className={css.siteFields}>
-                <select aria-label={t('siteProtocol')} value={siteProtocol} disabled={!loaded || busy}
-                  onChange={(event) => { setSiteProtocol(event.currentTarget.value === 'http' ? 'http' : 'https') }}>
-                  <option value="https">{t('siteHttps')}</option>
-                  <option value="http">{t('siteHttp')}</option>
-                </select>
-                <Input id={siteAddressId} className={css.input ?? ''} inputMode="url" value={siteAddress}
-                  disabled={!loaded || busy} autoComplete="url" onChange={changeSiteAddress} />
-              </div>
-              {siteProtocol === 'http' && <p>{t('insecureSite')}</p>}
-              <Button variant="outline" size="sm" type="submit" disabled={!loaded || busy || siteAddress.trim() === ''}>
-                {t('browserLogin')}
-              </Button>
-            </form>
-          )}
-        </section>}
+        {body}
       </Modal>
     </>
   )
@@ -330,12 +340,20 @@ function LoginViewport({ bridge, t, operationId, loading }: PropsLocale<typeof N
     void bridge.invoke('focusBrowser', { operationId }).catch(() => { setFailed(true) })
   }, [bridge, operationId])
 
-  return <div className={css.loginViewport} ref={viewport}>
-    {failed ? <div role="alert">
+  // The viewport shows one of three states; successive tests choose it without nesting conditionals.
+  let content: ReactNode
+  if (failed) {
+    content = <div role="alert">
       <p>{t('browserViewportFailed')}</p>
       <Button variant="outline" onClick={retryViewport}>{t('retryImport')}</Button>
-    </div> : loading ? <p role="status">{t('browserStarting')}</p>
-      : <Button variant="outline" onClick={focusBrowser}>{t('focusBrowser')}</Button>}
+    </div>
+  } else if (loading) {
+    content = <p role="status">{t('browserStarting')}</p>
+  } else {
+    content = <Button variant="outline" onClick={focusBrowser}>{t('focusBrowser')}</Button>
+  }
+  return <div className={css.loginViewport} ref={viewport}>
+    {content}
   </div>
 }
 
