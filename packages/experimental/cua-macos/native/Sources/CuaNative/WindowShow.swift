@@ -366,7 +366,9 @@ private final class WindowRestoration {
         }
     }
 
-    private func withCleanup<T>(on worker: isolated AXWorker, _ body: () async throws -> T) async throws -> T {
+    // Hemi fork: the macos-15-intel release runner's Xcode 16.4 rejects an unconstrained result leaving the nonisolated
+    // body for the isolated worker; both callers return Void or a tuple of sendable values.
+    private func withCleanup<T: Sendable>(on worker: isolated AXWorker, _ body: () async throws -> T) async throws -> T {
         do {
             return try await body()
         } catch {
