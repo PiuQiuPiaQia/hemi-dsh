@@ -1005,6 +1005,27 @@ describe('dsh-tool-skill', () => {
     expect(block.text).not.toContain('# Skill:')
   })
 
+  it('keeps a targeted Session from loading the Host directory that spells its own project', async () => {
+    const home = await tempDir('tool-targeted-home')
+    const project = await tempDir('tool-targeted-project')
+    await mkdir(join(project, '.git'), { recursive: true })
+    await writeSkill(join(project, '.dsh/skills'), 'project-skill', 'Project skill', 'Project instructions.')
+    const ctx = await setup(home)
+    const call = (header: object) => executeToolFixture(ctx, {
+      signal: testToolSignal,
+      callId: brandString<ToolCallId>('targeted'),
+      name: 'skill',
+      arguments: { name: 'project-skill' },
+      agent: { session: { header } } as never,
+    })
+
+    // A local Session still loads it; a targeted Session works in another machine's directory and must not read this one.
+    expect((await call({ cwd: project })).isError).toBe(false)
+    const targeted = await call({ cwd: project, executionTarget: { provider: 'fixture', id: 'remote-directory' } })
+    expect(targeted.isError).toBe(true)
+    expect(targeted.content[0]).toMatchObject({ type: 'text' })
+  })
+
   it('renders provider-managed resource hints for non-local skills', async () => {
     const home = await tempDir('tool-resource-hints')
     const ctx = await setup(home)

@@ -25,7 +25,7 @@ English | [中文](README.zh.md)
 <a id="use-this-package"></a>
 ## Use this package
 
-Changing the Session's working directory reloads the applicable project instruction chain before the next request, and so does selecting another tool environment with `change_host`: the project chain then comes from that environment's checkout.
+Changing the Session's working directory reloads the applicable project instruction chain before the next request, and so does selecting another tool environment with `change_host`: the project chain then comes from that environment's checkout. A Session bound to an execution target also reads its project chain there, while user-global files always come from the DSH host.
 
 Mount this plugin when agents should work from the workspace's own instruction files. `dsh-base` already includes it with a 65,536-byte budget for each instruction chain, so base-backed profiles only need to replace the row when they want another `maxBytes`; providerless trees load nothing until a filesystem provider is present.
 

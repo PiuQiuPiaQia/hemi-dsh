@@ -149,7 +149,17 @@ export function apply(ctx: Context, config: Config): void {
     let projectRoot: string
     if (environment === undefined) {
       cwd = await ctx.workingDirectory.ensure(agent, signal)
-      projectRoot = await findProjectRoot(cwd, resolved.projectRootMarkers, fileSystem, signal)
+      // Hemi fork: a Session bound to an execution target keeps its project chain in that world; the Host may resolve
+      // the same spelling to another directory. User-global instruction files stay on the deployment's own filesystem.
+      if (agent.session.header.executionTarget !== undefined) {
+        const execution = agent.ctx.get('fs')
+        if (execution === undefined) {
+          ctx.logger.warn('workspace instructions are unavailable: the execution filesystem is missing')
+          return pending[0]
+        }
+        projectFileSystem = execution
+      }
+      projectRoot = await findProjectRoot(cwd, resolved.projectRootMarkers, projectFileSystem, signal)
     } else {
       cwd = environment.cwd
       try {

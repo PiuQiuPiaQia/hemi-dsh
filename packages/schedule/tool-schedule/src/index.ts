@@ -335,6 +335,12 @@ async function runForCaller<T, const C extends ScheduleToolError['code']>(
  */
 function targetFor(agent: Agent, target: typeof TARGET_CHOICES[number]): ScheduleTargetRequest {
   if (target === 'this_session') return { kind: 'session', sessionId: agent.session.id }
+  // Hemi fork: a new Session cannot keep this Session's execution target in the Schedule record, and creating it from
+  // the remote spelling would resolve and create that directory on the Host. Refuse instead of scheduling elsewhere.
+  if (agent.session.header.executionTarget !== undefined) {
+    throw new ScheduleInputError('invalid_rule',
+      'This Session works in an execution environment, so a scheduled Session cannot be created for it. Use this_session.')
+  }
   const cwd = agent.session.header.cwd
   const agentPreset = agent.ctx.get('agentPresets')?.composedPreset(agent.ctx)
   return {

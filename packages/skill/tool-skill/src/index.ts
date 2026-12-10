@@ -95,9 +95,11 @@ export function apply(ctx: Context, config: Config = {}): void {
   // key, so the lookup resolves the layered registry exactly as this agent's composition sees it.
   const lookupFor = async (agent: Agent, signal: AbortSignal): Promise<SkillViewOptions> => {
     const environment = ctx.workingDirectory.environment(agent.session)
-    return environment === undefined
-      ? { cwd: await ctx.workingDirectory.ensure(agent, signal), signal, scope: agent }
-      : { cwd: environment.cwd, environment: environment.id, signal, scope: agent }
+    if (environment !== undefined) return { cwd: environment.cwd, environment: environment.id, signal, scope: agent }
+    // Hemi fork: a Session bound to an execution target owns its project on another machine, so no project root is
+    // named here; the Host must not scan a same-spelled local directory. User and bundled skills still load.
+    if (agent.session.header.executionTarget !== undefined) return { signal, scope: agent }
+    return { cwd: await ctx.workingDirectory.ensure(agent, signal), signal, scope: agent }
   }
 
   const skillTool = defineTool({

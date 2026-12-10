@@ -211,6 +211,9 @@ class PersonalizedPages {
   ): Promise<ActionCardResult> {
     const location = locationSchema.safeParse(payload)
     if (verb === 'create' && !location.success) return refused('invalid-location')
+    // Hemi fork: a targeted Session's directory is another machine's, so materializing plugin sources there would
+    // create that spelling on the Host and start a Host child in the wrong world.
+    if (verb === 'create' && agent.session.header.executionTarget !== undefined) return refused('unavailable')
     // The card service hands over only a live root, checked again after reconciliation.
     if (this.isStopping()) return refused('closing')
     const previous = this.cardOf(agent, proposal.cardId)

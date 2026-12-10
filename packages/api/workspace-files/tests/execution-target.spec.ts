@@ -11,12 +11,18 @@ import { brandString } from '@deepseek-ai/dsh-brand'
 import SessionStore from '@deepseek-ai/dsh-session-store'
 import { WorkspaceFiles, type WorkspaceFileScope } from '../src/index.ts'
 import TypertRegistry from '@deepseek-ai/dsh-typert-registry'
+import LocalSubprocessRuntime from '@deepseek-ai/dsh-subprocess-local'
 
 const cleanups: Array<() => Promise<void>> = []
 afterEach(async () => {
   for (const close of cleanups.splice(0).reverse()) await close()
   vi.restoreAllMocks()
 })
+
+/** Translate one public path into the private tree that holds it. */
+function physical(namespace: string, root: string, path: string): string {
+  return join(root, relative(namespace, resolve(path)))
+}
 
 /** Real files in two private trees share the same public path spelling. */
 class NamespacedFiles extends LocalFileSystem {
@@ -59,18 +65,26 @@ async function fixture() {
   }
   await writeFile(join(hostRoot, 'host-only.txt'), 'must not be listed')
   await writeFile(join(remoteRoot, 'remote-only.txt'), 'target entry')
-  const ctx = new Context(), label = Symbol('remote filesystem')
+  const ctx = new Context(), label = Symbol('remote filesystem'), processLabel = Symbol('remote subprocess')
   const remote = ctx.isolate('fs', label)
   cleanups.push(async () => { await ctx.fiber.dispose() })
   new NamespacedFiles(ctx, hostRoot, namespace)
   new NamespacedFiles(remote, remoteRoot, namespace)
+  // The target's own process spawner sees the same public spelling and runs inside its private tree.
+  const remoteProcesses = ctx.isolate('subprocess', processLabel)
+  await remoteProcesses.plugin(LocalSubprocessRuntime)
+  const spawn = remoteProcesses.subprocess.spawn.bind(remoteProcesses.subprocess)
+  vi.spyOn(remoteProcesses.subprocess, 'spawn').mockImplementation(spec => spawn({
+    ...spec, ...spec.cwd === undefined ? {} : { cwd: physical(namespace, remoteRoot, spec.cwd) },
+  }))
   ctx.provide('sandboxPolicy', { workspaceRoot: namespace } as never)
   await ctx.plugin(SessionStore)
   const reference = { provider: 'fixture', id: 'saved-directory' }
   if (!isSessionExecutionTarget(reference)) throw new Error('invalid fixture target')
   const closed = vi.fn(async () => {})
   const withdraw = ctx.sessions.registerExecutionProvider(reference.provider, {
-    acquire: async (_id, signal) => ({ realm: Symbol('remote'), signal, bind: base => base.isolate('fs', label), close: closed }),
+    acquire: async (_id, signal) => ({ realm: Symbol('remote'), signal,
+      bind: base => base.isolate('fs', label).isolate('subprocess', processLabel), close: closed }),
   })
   const scope: WorkspaceFileScope = { sessionId: brandString<SessionId>('targeted'), workspaceRoot: namespace, executionTarget: reference }
   await ctx.plugin(TypertRegistry)
@@ -94,6 +108,16 @@ it('reads text, bytes, relative media, metadata and listings from the selected f
   expect(listing.entries.map(entry => entry.name)).not.toContain('host-only.txt')
   expect(f.hostResolve).not.toHaveBeenCalled()
   expect(f.closed).toHaveBeenCalledTimes(5)
+})
+
+it('searches the selected execution world instead of a same-spelled Host directory', async () => {
+  const f = await fixture()
+  const result = await f.files.search(f.scope, {
+    query: 'only', excludedPaths: [], includeHidden: false, respectGitignore: false,
+  }, new AbortController().signal)
+  expect(result.matches).toEqual([{ path: 'remote-only.txt', type: 'file' }])
+  expect(f.hostResolve).not.toHaveBeenCalled()
+  expect(f.closed).toHaveBeenCalledOnce()
 })
 
 it('refuses an offline target rather than reading a same-spelled Host file', async () => {

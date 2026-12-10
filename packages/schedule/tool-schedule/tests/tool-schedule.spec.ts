@@ -23,6 +23,7 @@ import type { ScheduleCatalogEntry, ScheduleRecord } from '@deepseek-ai/dsh-sche
 import * as ToolSchedule from '../src/index.ts'
 import { agentFor, boundTask, harness, mountToolSchedule, PromptRuntime, seedTasks } from './harness.ts'
 import { brandString } from '@deepseek-ai/dsh-brand'
+import type { ExecutionProviderId, ExecutionTargetId } from '@deepseek-ai/dsh-session'
 
 const TOOL_NAMES = ['schedule_create', 'schedule_edit', 'schedule_list', 'schedule_view']
 const AUTHORIZATION = 'Only create or modify scheduled tasks at the user\'s explicit request; '
@@ -128,6 +129,20 @@ async function createOther(test: Setup) {
 }
 
 describe('Schedule model tools', () => {
+  it('refuses a new scheduled Session from a Session bound to an execution environment', async () => {
+    const executionTarget = {
+      provider: brandString<ExecutionProviderId>('fixture'), id: brandString<ExecutionTargetId>('remote-directory'),
+    }
+    const test = await setup({}, { cwd: '/srv/project', executionTarget })
+    expect(await call(test, 'schedule_create', { ...TASK, target: 'new_once' })).toEqual({
+      code: 'invalid_rule',
+      message: 'This Session works in an execution environment, so a scheduled Session cannot be created for it. Use this_session.',
+    })
+    expect(await test.service.list({})).toMatchObject({ items: [] })
+    // Reminding the working Session itself keeps its execution environment and stays available.
+    expect(await call(test, 'schedule_create', { ...TASK, target: 'this_session' }))
+      .toMatchObject({ target: { kind: 'session', sessionId: test.agent.id } })
+  })
   it('registers the four tools only in the mounting Agent scope', async () => {
     const test = await setup()
     expect(test.ctx.tools.getAll(test.agent).map(schema => schema.name).sort()).toEqual(TOOL_NAMES)

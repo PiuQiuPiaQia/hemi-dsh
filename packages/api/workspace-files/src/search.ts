@@ -22,6 +22,8 @@ export interface SearchLimits {
 export interface SearchSpec extends SearchLimits {
   /** Canonical workspace root in the subprocess execution world. */
   readonly cwd: string
+  /** ripgrep executable in the same execution world; omitted uses the packaged Host binary. */
+  readonly executable?: string
   /** Non-empty query without surrounding whitespace. */
   readonly query: string
   /** Literal names at any depth, or exact root-relative paths when containing `/`. */
@@ -74,18 +76,22 @@ export async function searchWorkspace(
     let run: RipgrepLinesResult
     let stderr = ''
     try {
-      const handle = await spawnRipgrep(subprocess, {
-        argv: [
-          '--files', '--sort=path', '--null', '--path-separator=/',
-          ...spec.includeHidden ? ['--hidden'] : [],
-          ...spec.respectGitignore ? [] : ['--no-ignore'],
-          ...[...VCS_NAMES, ...spec.excludedPaths].map(exclusion),
-        ],
+      const argv = [
+        '--files', '--sort=path', '--null', '--path-separator=/',
+        ...spec.includeHidden ? ['--hidden'] : [],
+        ...spec.respectGitignore ? [] : ['--no-ignore'],
+        ...[...VCS_NAMES, ...spec.excludedPaths].map(exclusion),
+      ]
+      const spawnSpec = {
         cwd: spec.cwd,
         stdio: { stdin: 'ignore', stdout: 'pipe', stderr: { maxBytes: spec.stderrMaxBytes } },
         graceMs: spec.graceMs,
         signal: combined,
-      })
+      } as const
+      // A caller-supplied executable belongs to the same world as `cwd`; `spawnRipgrep` resolves only the Host binary.
+      const handle = spec.executable === undefined
+        ? await spawnRipgrep(subprocess, { ...spawnSpec, argv })
+        : subprocess.spawn({ ...spawnSpec, argv: [spec.executable, '--no-config', ...argv] })
       let listed = 0
       run = await readRipgrepLines(handle, '\0', (path) => {
         if (listed === spec.maxEntries) return false

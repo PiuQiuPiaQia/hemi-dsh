@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-agent'
 import { type SessionId, type Session } from '@deepseek-ai/dsh-session'
+import type { ExecutionProviderId, ExecutionTargetId } from '@deepseek-ai/dsh-session'
 import SessionStore from '@deepseek-ai/dsh-session-store'
 import { createLiveSession, MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
 import LocalSubprocessRuntime from '@deepseek-ai/dsh-subprocess-local'
@@ -59,6 +60,21 @@ function announcedSeq(session: Session): number {
 }
 
 describe('workspace-changes in a repository', () => {
+  it('records nothing for a Session whose directory belongs to an execution environment', async () => {
+    const cwd = await repository()
+    const { ctx } = await boot()
+    // Snapshots would run the Host git and realpath on a path that names another machine's directory.
+    const spawn = vi.spyOn(ctx.subprocess, 'spawn')
+    const session = await createLiveSession(ctx, { id: brandString<SessionId>('targeted'), meta: {
+      cwd, executionTarget: { provider: brandString<ExecutionProviderId>('fixture'), id: brandString<ExecutionTargetId>('remote-directory') },
+    } })
+    startTurn(session, 1)
+    endTurn(session, 1)
+    await settle(ctx, session)
+    expect(session.snapshotEvents().filter(event => event.type === 'workspace/changes')).toEqual([])
+    expect(spawn).not.toHaveBeenCalled()
+  })
+
   it('records the turn’s own changes and excludes the user’s prior uncommitted work', async () => {
     const cwd = await repository()
     await writeFile(join(cwd, 'b.txt'), 'x user\n')

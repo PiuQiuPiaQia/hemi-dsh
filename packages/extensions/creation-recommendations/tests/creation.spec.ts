@@ -12,6 +12,9 @@ import * as CreationRecommendations from '../src/index.ts'
 import { ACTION, fixture, cardId, proposal, installedBundle, recordCard, writeBundle } from './fixture.ts'
 import { executeToolFixture } from '@deepseek-ai/dsh-tool-testkit'
 import { HIDDEN_BUNDLES } from '@deepseek-ai/dsh-official-bundles'
+import type { ExecutionProviderId, ExecutionTargetId } from '@deepseek-ai/dsh-session'
+import LocalFileSystem from '@deepseek-ai/dsh-fs-local'
+import type { Context } from '@deepseek-ai/cordis'
 
 /** The Remote result for a recorded page decision. */
 function settled(phase: string, data: object) {
@@ -19,6 +22,26 @@ function settled(phase: string, data: object) {
 }
 
 describe('interface creation', () => {
+  it('refuses page creation from a Session bound to an execution environment', async () => {
+    const f = await fixture()
+    const realm = Symbol('remote filesystem')
+    const world = f.ctx.isolate('fs', realm)
+    await world.plugin(LocalFileSystem, { cwd: f.directory })
+    f.ctx.sessions.registerExecutionProvider(brandString<ExecutionProviderId>('fixture'), { acquire: async (_id, signal) => ({
+      realm, signal, bind: (base: Context) => base.isolate('fs', realm), close: async () => {},
+    }) })
+    const targeted = await f.ctx.agents.create({ sessionId: brandString<SessionId>('creation-remote'), meta: {
+      cwd: f.directory, executionTarget: {
+        provider: brandString<ExecutionProviderId>('fixture'), id: brandString<ExecutionTargetId>('remote-directory'),
+      },
+    } })
+    onTestFinished(() => targeted.dispose())
+    await f.propose(cardId, proposal, targeted.agent)
+    // The Host must neither create the remote spelling nor start a Creator in the wrong world.
+    expect(await f.act('create', 'page', undefined, targeted.agent)).toEqual({ status: 'refused', reason: 'unavailable' })
+    expect(f.startActivation).not.toHaveBeenCalled()
+  })
+
   it('resolves the Creator guide and location references from the shipped dsh-doc skill', async () => {
     const skill = new URL('../../../preset/agent-preset/skills/dsh-doc/', import.meta.url)
     const content = await readFile(new URL('SKILL.md', skill), 'utf8')

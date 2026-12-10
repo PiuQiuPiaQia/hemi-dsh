@@ -17,6 +17,8 @@ import { serveConnection } from '@deepseek-ai/dsh-environment/src/daemon.ts'
 import { createUserMessage, type ToolCallId } from '@deepseek-ai/dsh-llm'
 import type { SessionId, UserMessage } from '@deepseek-ai/dsh-session'
 import type { ToolEnvironmentId, ToolExecution, ToolExecutionToken } from '@deepseek-ai/dsh-tools'
+import LocalFileSystem from '@deepseek-ai/dsh-fs-local'
+import type { ExecutionProviderId, ExecutionTargetId } from '@deepseek-ai/dsh-session'
 
 /** Every temp dir created by this file, removed after each test. */
 const tempDirs: string[] = []
@@ -97,6 +99,35 @@ function text(messages: readonly UserMessage[]): string {
 }
 
 describe('workspace instructions of the selected checkout', () => {
+  it('reads a targeted Session\'s project chain in its execution world and user-global files on the Host', async () => {
+    const { remote } = await checkouts()
+    const ctx = new Context()
+    try {
+      await mountAgentLoopTestDependencies(ctx, { workingDirectory: true })
+      const realm = Symbol('remote world')
+      await ctx.isolate('fs', realm).plugin(LocalFileSystem, { cwd: remote })
+      ctx.agents.registerExecutionProvider(brandString<ExecutionProviderId>('fixture'), { acquire: async (_id, signal) => ({
+        realm, signal, bind: (base: Context) => base.isolate('fs', realm), close: async () => {},
+      }) })
+      await ctx.plugin(AgentInstructions, { maxBytes: 65536 })
+      await mountAgentLoopTestHarness(ctx)
+      const hostResolve = vi.spyOn(ctx.fs, 'resolve')
+      const handle = await ctx.agents.create({ sessionId: brandString<SessionId>('instructions-targeted'), meta: {
+        cwd: remote, executionTarget: {
+          provider: brandString<ExecutionProviderId>('fixture'), id: brandString<ExecutionTargetId>('remote-directory'),
+        },
+      } })
+      try {
+        const text = (await step(ctx, handle.agent)).flatMap(message => message.content.map(block => block.type === 'text' ? block.text : '')).join('\n')
+        expect(text).toContain('user-global rule')
+        expect(text).toContain('remote checkout rule')
+        expect(text).not.toContain('local checkout rule')
+        // The Host answered only for the deployment's own instruction files, never for the remote project chain.
+        expect(hostResolve.mock.calls.map(call => call[0]).filter(path => path.startsWith(remote))).toEqual([])
+      } finally { await handle.dispose() }
+    } finally { await ctx.fiber.dispose() }
+  }, 30_000)
+
   it('replaces the baseline with the selected checkout\'s chain at each switch and keeps user-global instructions from the host', async () => {
     const { local, remote } = await checkouts()
     const { ctx, agent } = await setup(local, inProcess)

@@ -38,6 +38,7 @@ import { WorkspaceChangeFeed } from './changes.ts'
 import { DesktopFiles } from './desktop-files.ts'
 import { workspaceDescent } from './descent.ts'
 import { searchWorkspace, type SearchLimits } from './search.ts'
+import { resolveRgPath } from '@deepseek-ai/dsh-util-ripgrep'
 import type {
   WorkspaceByteRange,
   WorkspaceByteReadOptions,
@@ -408,8 +409,9 @@ export class WorkspaceFiles extends TypertRemoteService {
   }
 
   /**
-   * Search files and their inferred ancestor directories with packaged ripgrep.
-   * Native ignore rules apply unless disabled; VCS metadata, symlinks and empty
+   * Search files and their inferred ancestor directories with ripgrep.
+   * The root, its listing process and its executable all come from the Session's filesystem, so a targeted Session
+   * searches its own machine. Native ignore rules apply unless disabled; VCS metadata, symlinks and empty
    * directories are absent. Within the bounded set of listed files, matches
    * sort by depth, then workspace-relative path.
    * @param workspaceFileScope - header-derived workspace root for the Session identity on the wire.
@@ -430,27 +432,35 @@ export class WorkspaceFiles extends TypertRemoteService {
     const query = request.query.trim()
     if (query.length === 0) throw new RemoteError('gateway/bad-request', 'query must not be blank', {})
     signal.throwIfAborted()
-    const { workspaceRoot } = workspaceFileScope
-    const root = await this.ctx.fs.resolve(workspaceRoot, { signal })
-    const info = await this.ctx.fs.stat(root, signal)
-    if (info === undefined) {
-      throw new RemoteError('workspace-file/not-found', `no entry at "${workspaceRoot}"`, { path: workspaceRoot })
-    }
-    if (info.type !== 'directory') {
-      throw new RemoteError('workspace-file/not-directory', `"${workspaceRoot}" is a ${info.type}`, { path: workspaceRoot, kind: info.type })
-    }
-    const subprocess = this.ctx.get('subprocess')
-    if (subprocess === undefined) {
-      throw new RemoteError('workspace-file/search-failed', 'Workspace file search requires a subprocess provider', {})
-    }
-    return searchWorkspace(subprocess, {
-      cwd: this.ctx.fs.processPath(root),
-      query,
-      excludedPaths: request.excludedPaths,
-      includeHidden: request.includeHidden,
-      respectGitignore: request.respectGitignore,
-      ...this.config.search,
-    }, signal)
+    // Hemi fork: the root, its listing process and its ripgrep belong to the Session's execution world; searching on the
+    // Host would read a same-spelled local directory instead of the workspace.
+    const files = await this.acquireFiles(workspaceFileScope, signal)
+    try {
+      const { workspaceRoot } = workspaceFileScope
+      const root = await files.fs.resolve(workspaceRoot, { signal: files.signal })
+      const info = await files.fs.stat(root, files.signal)
+      if (info === undefined) {
+        throw new RemoteError('workspace-file/not-found', `no entry at "${workspaceRoot}"`, { path: workspaceRoot })
+      }
+      if (info.type !== 'directory') {
+        throw new RemoteError('workspace-file/not-directory', `"${workspaceRoot}" is a ${info.type}`, { path: workspaceRoot, kind: info.type })
+      }
+      const subprocess = files.context.get('subprocess')
+      if (subprocess === undefined) {
+        throw new RemoteError('workspace-file/search-failed', 'Workspace file search requires a subprocess provider', {})
+      }
+      return await searchWorkspace(subprocess, {
+        cwd: files.fs.processPath(root),
+        // The packaged Host binary exists only where the Host runs; a target resolves its own ripgrep.
+        ...workspaceFileScope.executionTarget === undefined ? {}
+          : { executable: await subprocess.resolveExecutable({ command: 'rg', resolveLocalPath: resolveRgPath }, undefined, files.signal) },
+        query,
+        excludedPaths: request.excludedPaths,
+        includeHidden: request.includeHidden,
+        respectGitignore: request.respectGitignore,
+        ...this.config.search,
+      }, files.signal)
+    } finally { await files.lease?.close() }
   }
 
   /**
@@ -476,18 +486,21 @@ export class WorkspaceFiles extends TypertRemoteService {
 
   // Hemi fork: reads and streams retain their execution environment through actual FS settlement.
   private async acquireFiles(scope: WorkspaceFileScope, signal: AbortSignal): Promise<{
+    /** Context selecting the filesystem's execution world, or the Host context for the deployment default. */
+    context: Context
     fs: FileSystem
     signal: AbortSignal
     lease?: AgentExecutionLease
   }> {
     signal.throwIfAborted()
-    if (scope.executionTarget === undefined) return { fs: this.ctx.fs, signal }
+    if (scope.executionTarget === undefined) return { context: this.ctx, fs: this.ctx.fs, signal }
     const lease = await this.ctx.sessions.acquireExecution(scope.executionTarget, signal)
     try {
       // The injected property retains the service's original FS; execution labels require a fresh store lookup.
-      const fs = lease.bind(this.ctx).get('fs')
+      const context = lease.bind(this.ctx)
+      const fs = context.get('fs')
       if (fs === undefined) throw new Error('The selected execution environment has no filesystem provider.')
-      return { fs, signal: AbortSignal.any([signal, lease.signal]), lease }
+      return { context, fs, signal: AbortSignal.any([signal, lease.signal]), lease }
     } catch (error: unknown) { await lease.close(); throw error }
   }
 

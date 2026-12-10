@@ -57,9 +57,15 @@ export const Config: z<Config> = z.object({
   diffTimeoutMs: z.number().default(100),
 })
 
-/** The original directory of a summarized Session: a top-level Session with a recorded directory. */
+/**
+ * The original directory of a summarized Session: a top-level Session with a recorded directory.
+ * Hemi fork: a Session bound to an execution target works in another machine's directory. Its snapshots are taken with
+ * the Host filesystem and git, which would report a same-spelled local directory as the Session's changes, so such a
+ * Session gets no summary until recording runs inside its execution world.
+ */
 function eligible(session: Session): string | undefined {
-  const { cwd, origin, delegationDepth } = session.header
+  const { cwd, origin, delegationDepth, executionTarget } = session.header
+  if (executionTarget !== undefined) return undefined
   return origin === 'subagent' || (delegationDepth ?? 0) > 0 ? undefined : cwd
 }
 
