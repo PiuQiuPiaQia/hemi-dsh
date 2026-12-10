@@ -32,7 +32,7 @@ description: "通过 GitHub 发布 Hemi Desktop，macOS 使用固定自签名证
 
 源码只包含 Hemi 公钥证书。缺少 secrets、私钥不可用或证书不匹配时停止 Mac 打包；工作流不生成替代身份，也不退回 ad-hoc 签名。私有输入只写入托管 runner 自有的临时目录，打包结束后删除。临时钥匙串在子操作结束后删除，并恢复原用户搜索列表。工具不修改证书信任设置。Windows 不需要这两个 secret。
 
-社区构建使用 GitHub 托管的 `macos-15` 运行 arm64、`macos-15-intel` 运行 x64、`windows-latest` 运行 Windows。不需要自托管 runner 配置或 Apple 公证凭据。可选仓库变量为 `HEMI_DESKTOP_APP_ID`（默认 `ai.hemi.dsh.desktop`）、`HEMI_DESKTOP_FEED_BRANCH`（默认 `desktop-update-feeds`）和 `HEMI_DESKTOP_RELEASE_TARGETS`（`mac-arm64`、`mac-all`、`win-x64` 或 `all`，默认 `all`）。为已有 DSH fork 安装准备升级时保留其应用 ID。
+社区构建使用 GitHub 托管的 `macos-15` 运行 arm64、`macos-15-intel` 运行 x64、`windows-latest` 运行 Windows。不需要自托管 runner 配置或 Apple 公证凭据。Computer Use 助手用镜像自带的 Xcode 26.3 编译；镜像默认的 Xcode 16.4 拒绝上游助手的隔离参数闭包。可选仓库变量为 `HEMI_DESKTOP_APP_ID`（默认 `ai.hemi.dsh.desktop`）、`HEMI_DESKTOP_FEED_BRANCH`（默认 `desktop-update-feeds`）和 `HEMI_DESKTOP_RELEASE_TARGETS`（`mac-arm64`、`mac-all`、`win-x64` 或 `all`，默认 `all`）。为已有 DSH fork 安装准备升级时保留其应用 ID。
 
 为发布操作者配置 `hemi-desktop-production` GitHub Environment。它的保护设置控制发布 job。仅该 job 获得 contents 写权限。分支和 tag 规则须允许其独立清单分支及发布 tag；工具不会修改仓库权限。
 

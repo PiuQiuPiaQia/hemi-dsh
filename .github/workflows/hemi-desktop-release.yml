@@ -123,6 +123,10 @@ jobs:
           pnpm exec tsx scripts/cua-helper/stage.ts --from dist/cua-helper/extracted
       - name: Build fixed-certificate Computer Use helpers
         if: runner.os == 'macOS' && needs.prepare.outputs.signing_mode == 'community'
+        # Hemi fork: upstream compiles this helper with a newer Swift than the image default; Xcode 16.4 rejects its
+        # isolated-parameter closures, so the newest Xcode on both macOS 15 images is selected for this step only.
+        env:
+          DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
         run: pnpm --dir apps/desktop run github:release cua
       - name: Build installers with the selected signing mode
         run: pnpm --dir apps/desktop run package '${{ matrix.target }}' --build-version '${{ needs.prepare.outputs.version }}'
