@@ -16,12 +16,14 @@ import { ContextMenuButton } from './Button.tsx'
 import type { ContextMenuButtonInjected } from './Button.tsx'
 import type { ContextMenuButtonProps } from './types.ts'
 import { isContextMenuTrigger } from './external-trigger.ts'
-import type { ContextMenus, MenuResolution, ContextMenuTarget, ContextMenuIcon, MenuPoint, UseContextMenu } from './types.ts'
+import type {
+  ContextMenus, MenuResolution, ContextMenuTarget, ContextMenuIcon, ContextMenuSelection, MenuPoint, UseContextMenu,
+} from './types.ts'
 import { createContextMenuBindings } from './trigger.ts'
 
 export type { ContextMenus, ContextMenuTarget, ContextMenuTargetMap, MenuPoint, MenuAction, MenuActionView, MenuContribution, MenuResolution } from './types.ts'
 export type { ContextMenuBindings, ContextMenuTriggerProps, UseContextMenu } from './types.ts'
-export type { ContextMenuIcon, ContextMenuButtonProps } from './types.ts'
+export type { ContextMenuIcon, ContextMenuButtonProps, ContextMenuSelection } from './types.ts'
 export { createMenuStore } from './store.ts'
 
 declare module '@deepseek-ai/cordis' {
@@ -60,6 +62,9 @@ export function apply(ctx: Context, config: SyncedConfig<ContextMenuConfig>): vo
   const targetSource = createSnapshotStore<ContextMenuTarget | null>(null)
   // Instance id of the element whose activation opened the current popup.
   const opener = createSnapshotStore<string | null>(null)
+  // Hemi fork: publish completed selections for surfaces that close with their row's action.
+  const selectionSource = createSnapshotStore<ContextMenuSelection | null>(null)
+  let selectionSequence = 0
   let sequence = 0
   let active: { resolution: MenuResolution; unsubscribe: () => void; target: ContextMenuTarget; point: MenuPoint } | undefined
   let closeTimer: ReturnType<typeof setTimeout> | undefined
@@ -104,7 +109,7 @@ export function apply(ctx: Context, config: SyncedConfig<ContextMenuConfig>): vo
     if (owner !== undefined) opener.set(owner)
   }
   const contextMenus: ContextMenus = {
-    active: targetSource, opener, registeredKinds: registry.registeredKinds,
+    active: targetSource, opener, selection: selectionSource, registeredKinds: registry.registeredKinds,
     register: input => registry.register(input), resolve: target => registry.resolve(target), notify, close,
     open: (target, point, options) => {
       if (options === undefined) { gesture(target, point); return }
@@ -178,9 +183,13 @@ export function apply(ctx: Context, config: SyncedConfig<ContextMenuConfig>): vo
       'contextMenu.icon': { kind: 'keyed', scope: 'root', inline: true },
     },
     inject: () => ({ hooks: { catalog: ctx.shortcuts.catalog }, close, returnFocus: () => returnFocus, select: (id: string) => {
-      const selected = active?.resolution
+      const selected = active
+      const origin = opener.getSnapshot()
       active?.unsubscribe(); active = undefined
       targetSource.set(null); opener.set(null); dismiss(false)
-      selected?.select(id); selected?.dispose() } }),
+      if (selected !== undefined && selected.resolution.select(id)) {
+        selectionSource.set({ seq: ++selectionSequence, target: selected.target, opener: origin })
+      }
+      selected?.resolution.dispose() } }),
   }, MenuOverlay))
 }

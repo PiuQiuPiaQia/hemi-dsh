@@ -4,7 +4,8 @@
 import { useState } from 'react'
 import type { ReactNode, Ref } from 'react'
 import {
-  FISH_LOGO_PATH, FISH_LOGO_VIEWBOX, IconChevronDownOutlineRegular, IconFolderCloseRegular, IconFolderOpenRegular, IconGlobeOutlineRegular,
+  FISH_LOGO_PATH, FISH_LOGO_VIEWBOX, IconChevronDownOutlineRegular, IconCloseOutlineRegular, IconFolderCloseRegular,
+  IconFolderOpenRegular, IconGlobeOutlineRegular, Tooltip,
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { workspaceTitleOf } from '@deepseek-ai/dsh-util-workspace-path'
 import type { ConversationContentProps } from '../contract/slots.ts'
@@ -34,36 +35,49 @@ export function workspaceLabel(cwd: string): string {
  * @param props.menuOpen - menu expansion echo.
  * @param props.remote - explicit execution environment marker; omitted keeps the ordinary folder icon.
  * @param props.onClick - menu toggle.
- * @returns the chip button element.
+ * @param props.onReset - clear another chosen Workspace back to the default one; while present,
+ * hovering or focusing the chip shows the reset over its chevron instead.
+ * @returns the chip button, plus the reset control when the caller offers one.
  */
-export function WorkspaceChip({ buttonRef, label, menuOpen = false, remote = false, onClick, t }: {
+export function WorkspaceChip({ buttonRef, label, menuOpen = false, remote = false, onClick, onReset, t }: {
   buttonRef?: Ref<HTMLButtonElement>
   label?: string | undefined
   menuOpen?: boolean
   remote?: boolean
   onClick?: () => void
+  onReset?: (() => void) | undefined
   t: HeroTranslate
 }) {
   return (
-    <button
-      ref={buttonRef}
-      type="button"
-      className={css.workspace}
-      aria-label={t('hero.chooseWorkspace')}
-      // Hemi fork: the complete selected name stays available when the selector truncates it.
-      aria-description={label}
-      title={label}
-      aria-haspopup="menu"
-      aria-expanded={menuOpen}
-      onClick={onClick}
-    >
-      {/* Hemi fork: the selected remote Workspace uses the same marker as its picker and sidebar row. */}
-      {remote ? <IconGlobeOutlineRegular className={css.folder} size={16} />
-        : label === undefined ? <IconFolderCloseRegular className={css.folder} size={16} />
-          : <IconFolderOpenRegular className={css.folder} size={16} />}
-      <span className={css.workspaceLabel}>{label ?? t('hero.chooseWorkspace')}</span>
-      <IconChevronDownOutlineRegular className={css.chevron} size={12} />
-    </button>
+    <span className={css.chipWrap}>
+      <button
+        ref={buttonRef}
+        type="button"
+        className={css.workspace}
+        aria-label={t('hero.chooseWorkspace')}
+        // Hemi fork: the complete selected name stays available when the selector truncates it.
+        aria-description={label}
+        title={label}
+        aria-haspopup="menu"
+        aria-expanded={menuOpen}
+        onClick={onClick}
+      >
+        {/* Hemi fork: the selected remote Workspace uses the same marker as its picker and sidebar row. */}
+        {remote ? <IconGlobeOutlineRegular className={css.folder} size={16} />
+          : label === undefined ? <IconFolderCloseRegular className={css.folder} size={16} />
+            : <IconFolderOpenRegular className={css.folder} size={16} />}
+        <span className={css.workspaceLabel}>{label ?? t('hero.chooseWorkspace')}</span>
+        <IconChevronDownOutlineRegular className={css.chevron} size={12} />
+      </button>
+      {onReset !== undefined && (
+        <Tooltip label={t('hero.switchToDefaultWorkspace')} side="bottom" delayMs={500} portal>
+          <button type="button" className={css.workspaceReset} aria-label={t('hero.switchToDefaultWorkspace')}
+            onClick={onReset}>
+            <IconCloseOutlineRegular size={10} />
+          </button>
+        </Tooltip>
+      )}
+    </span>
   )
 }
 

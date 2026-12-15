@@ -426,13 +426,17 @@ export function apply(ctx: Context, config: SyncedConfig<WorkspaceNavigationConf
     setDirectoryBusy: shortcutControls.directoryBusy,
     hooks: {
       workspaceActionRequest, contextMenuOpener: ctx.contextMenus.opener,
+      contextMenuSelection: ctx.contextMenus.selection,
       directoryFlow: browserFlowSource, addActions: addActionsSource, hostInfo,
       workspaceShortcuts: shortcutControls.state, shortcuts: ctx.shortcuts.catalog,
     },
   })
   const pickerInjected = (directoryFlow: HostObservable<boolean>) => (): WorkspacePickerInjected => ({
     createWorkspace: input => workspaces.create(input),
-    hooks: { directoryFlow, addActions: pickerAddActionsSource, connections: pickerConnectionsSource },
+    hooks: {
+      directoryFlow, addActions: pickerAddActionsSource, connections: pickerConnectionsSource,
+      contextMenuSelection: ctx.contextMenus.selection,
+    },
   })
   // Each registration declares its owned children in the same call; slot
   // injection follows both the owner and declaration HMR lifetimes.

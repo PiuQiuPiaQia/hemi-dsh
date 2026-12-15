@@ -10,7 +10,7 @@
  * occupant's own create-folder affordance already covers creating one.
  */
 import type { ReactElement, ReactNode, RefObject } from 'react'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import {
   Button, focusWithoutRing, IconFolderCloseRegular, IconGlobeOutlineRegular, IconPlusOutlineRegular, Menu, Modal, type MenuEntry,
   // Hemi fork: adoption failures show the shared safe summary (userErrorMessage)
@@ -35,6 +35,10 @@ const VISIBLE_WORKSPACE_ROWS = 6
 export interface WorkspacePickFlowProps {
   /** The standard locale seat, forwarded by whichever slot entry hosts the flow. */
   t: WorkspacePickerProps['t']
+  /** Context-menu gesture bindings for the listed Workspace rows (the standard seat). */
+  useContextMenu: WorkspacePickerProps['useContextMenu']
+  /** Latest action invoked from the shared context menu; this picker's own row closes it. */
+  useContextMenuSelection: WorkspacePickerProps['useContextMenuSelection']
   /** Popover visibility (anchor button toggle state, owner-local). */
   open: boolean
   /** The anchor button element — the popover's placement anchor. */
@@ -72,6 +76,8 @@ export interface WorkspacePickFlowProps {
  */
 export function WorkspacePickFlow({
   t,
+  useContextMenu,
+  useContextMenuSelection,
   open,
   anchorRef,
   useWorkspaces,
@@ -89,6 +95,19 @@ export function WorkspacePickFlow({
 }: WorkspacePickFlowProps) {
   // Without an owner-provided anchor, the menu remains hidden.
   const absentAnchor = useRef<HTMLElement>(null)
+  // Hemi fork: listed Workspace rows open the sidebar's shared Workspace context menu in place.
+  const { getTriggerProps } = useContextMenu()
+  const menuOpener = useId()
+  const menuSelection = useContextMenuSelection(value => value)
+  const handledMenuSelection = useRef(menuSelection?.seq ?? 0)
+  // Hemi fork: an action invoked from one of this picker's rows closes the chooser and hands focus back to its anchor.
+  useEffect(() => {
+    if (menuSelection === null || menuSelection.opener !== menuOpener
+      || menuSelection.seq === handledMenuSelection.current) return
+    handledMenuSelection.current = menuSelection.seq
+    onClose()
+    if (anchorRef?.current != null) focusWithoutRing(anchorRef.current, { preventScroll: true })
+  }, [menuSelection, menuOpener, onClose, anchorRef])
   const workspaceSnapshot = useWorkspaces(state => state)
   const workspaces = workspaceSnapshot.items
   const showSearch = !addOnly && workspaces.length > 1
@@ -137,6 +156,7 @@ export function WorkspacePickFlow({
       providerTitle: workspace.displayTitle !== undefined,
       remote: workspace.executionTarget !== undefined,
       path: workspace.path,
+      executionTarget: workspace.executionTarget,
     }))
     const suffixes = distinguishingPathSuffixes(rows)
     return rows.map(row => ({ ...row, suffix: suffixes.get(row.id) }))
@@ -146,7 +166,7 @@ export function WorkspacePickFlow({
     : undefined, [open, showSearch, listed])
   const matching = searchIndex?.search(query) ?? listed
   const items: MenuEntry[] = pinAdd
-    ? matching.map(({ id, title, path, suffix, providerTitle, remote }) => ({
+    ? matching.map(({ id, title, path, suffix, providerTitle, remote, executionTarget }) => ({
       id,
       // The title gives way first, so the suffix that tells the rows apart
       // stays visible; the native tooltip carries the full path.
@@ -162,6 +182,14 @@ export function WorkspacePickFlow({
       // Hemi fork: icon identity follows the execution reference, not the directory spelling or display name.
       icon: remote ? <IconGlobeOutlineRegular size={16} /> : <IconFolderCloseRegular size={16} />,
       disabled: flowBusy,
+      // Hemi fork: a listed Workspace opens its row's shared context menu without selecting it.
+      contextMenuProps: getTriggerProps(flowBusy ? undefined : {
+        kind: 'workspace',
+        value: {
+          workspaceId: id, path, displayTitle: title,
+          ...executionTarget === undefined ? {} : { executionTarget },
+        },
+      }, undefined, menuOpener),
     }))
     : addEntries
   // Nothing listed and nothing to add with (a composition that mounts this
@@ -306,10 +334,12 @@ export function WorkspacePickFlow({
 type PickerSurfaceProps = Pick<
   WorkspacePickFlowProps,
   't' | 'open' | 'anchorRef' | 'useWorkspaces' | 'createWorkspace' | 'useDirectoryFlow' | 'selectedId' | 'onPick' | 'onClose'
+  | 'useContextMenu' | 'useContextMenuSelection'
 >
 
 function surfaceFlow(
-  { t, open, anchorRef, useWorkspaces, createWorkspace, useDirectoryFlow, selectedId, onPick, onClose }: PickerSurfaceProps,
+  { t, open, anchorRef, useWorkspaces, createWorkspace, useDirectoryFlow, selectedId, onPick, onClose,
+    useContextMenu, useContextMenuSelection }: PickerSurfaceProps,
   renderDirectoryFlow: WorkspacePickFlowProps['renderDirectoryFlow'],
   // Hemi fork: only the conversation picker carries the add-actions and connections slots; the Factory surface has none.
   extras?: Pick<WorkspacePickFlowProps, 'additionalActions' | 'additionalConnections'>,
@@ -317,6 +347,8 @@ function surfaceFlow(
   return (
     <WorkspacePickFlow
       t={t}
+      useContextMenu={useContextMenu}
+      useContextMenuSelection={useContextMenuSelection}
       open={open}
       anchorRef={anchorRef}
       useWorkspaces={useWorkspaces}

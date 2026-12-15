@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import clsx from 'clsx'
 import type { WorkspaceId } from '@deepseek-ai/dsh-workspace/types'
-import { workspaceDisplayTitle } from '@deepseek-ai/dsh-api-workspace-controller/default-workspace'
+import { DEFAULT_WORKSPACE_DIRECTORY, workspaceDisplayTitle } from '@deepseek-ai/dsh-api-workspace-controller/default-workspace'
 import type { ConversationContentProps, ConversationViewsProps, InputZone } from '../contract/slots.ts'
 import { HeroShell, WorkspaceChip, workspaceLabel } from './EmptyHero.tsx'
 import css from './ConversationRoot.module.css'
@@ -132,6 +132,20 @@ export function ConversationContent(props: ConversationContentProps) {
     ?? (storedChipTitle === undefined ? undefined : workspaceDisplayTitle(storedChipTitle, t('workspace.defaultName')))
 
   const toggleWorkspacePicker = useCallback((): void => { setPickerOpen(open => !open) }, [])
+  const selectWorkspace = useCallback((workspaceId: WorkspaceId): void => {
+    setPickerOpen(false)
+    setPendingWorkspaceId(workspaceId)
+    void props.onWorkspaceSelected(workspaceId, moveDraft).catch(() => {
+      setPendingWorkspaceId(current => current === workspaceId ? undefined : current)
+    })
+  }, [props.onWorkspaceSelected, moveDraft])
+  const selectedWorkspaceId = pendingWorkspaceId ?? sessionWorkspace?.workspaceId
+  // Hemi fork: the chip's reset returns to the automatic first-use Workspace, named by its stored title.
+  const defaultWorkspace = workspaces.items.find(workspace => workspace.title === DEFAULT_WORKSPACE_DIRECTORY)
+  const defaultWorkspaceId = defaultWorkspace?.workspaceId
+  const resetToDefaultWorkspace = useCallback((): void => {
+    if (defaultWorkspaceId !== undefined) selectWorkspace(defaultWorkspaceId)
+  }, [defaultWorkspaceId, selectWorkspace])
   const heroWorkspaceRow = (
     <div className={css.heroWorkspaceRow}>
       <WorkspaceChip
@@ -140,19 +154,15 @@ export function ConversationContent(props: ConversationContentProps) {
         remote={(pendingWorkspace ?? sessionWorkspace)?.executionTarget !== undefined}
         menuOpen={pickerOpen}
         onClick={toggleWorkspacePicker}
+        onReset={defaultWorkspace !== undefined && defaultWorkspace.workspaceId !== selectedWorkspaceId
+          ? resetToDefaultWorkspace : undefined}
         t={t}
       />
       {renderSlot('conversation.hero.workspace', {
         open: pickerOpen,
         anchorRef: pickerAnchor,
-        selectedId: pendingWorkspaceId ?? sessionWorkspace?.workspaceId,
-        onPick: (workspaceId) => {
-          setPickerOpen(false)
-          setPendingWorkspaceId(workspaceId)
-          void props.onWorkspaceSelected(workspaceId, moveDraft).catch(() => {
-            setPendingWorkspaceId(current => current === workspaceId ? undefined : current)
-          })
-        },
+        selectedId: selectedWorkspaceId,
+        onPick: selectWorkspace,
         onClose: () => { setPickerOpen(false) },
       })}
       <div className={css.heroAgentPreset}>{renderSlot('conversation.hero.agentPreset', {})}</div>

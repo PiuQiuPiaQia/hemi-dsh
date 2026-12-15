@@ -145,11 +145,20 @@
   padding-left: 8px;
 }
 
+/* Hemi fork: positions the reset control over the chip's chevron. */
+.chipWrap {
+  position: relative;
+  display: inline-flex;
+  min-width: 0;
+  max-width: 100%;
+}
+
 /* Folder + label + chevron — transparent at rest; fill only on hover / open.
    Overflow-driven degradation, no breakpoint: the label shrinks with an
    ellipsis down to nothing, so folder and chevron always sit snug against
    whatever text remains — full text, ellipsized text, or none. */
-.workspace {
+.workspace,
+.workspaceReset {
   display: inline-flex;
   /* Hemi fork: long execution-provider labels yield space to the adjacent mode control. */
   flex: 0 1 auto;
@@ -169,13 +178,49 @@
   cursor: pointer;
 }
 
+/* Hemi fork: the reset replaces the chevron in place while the chip is hovered or holds focus. */
+.workspaceReset {
+  position: absolute;
+  inset-block: 0;
+  right: 0;
+  flex: none;
+  justify-content: center;
+  width: 28px;
+  padding: 0;
+  color: var(--dsw-alias-label-caption);
+  visibility: hidden;
+}
+
 .workspace[aria-expanded='true'] {
   background: var(--dsw-alias-interactive-bg-hover);
 }
 
 @media (hover: hover) {
-  .workspace:not(:disabled):hover {
+  .workspace:not(:disabled):hover,
+  .chipWrap:hover .workspace {
     background: var(--dsw-alias-interactive-bg-hover);
+  }
+
+  .chipWrap:hover .workspaceReset {
+    visibility: visible;
+  }
+
+  .chipWrap:hover .chevron {
+    visibility: hidden;
+  }
+
+  .workspaceReset:hover {
+    color: var(--dsw-alias-label-primary);
+  }
+}
+
+@media (hover: none) {
+  .workspaceReset {
+    visibility: visible;
+  }
+
+  .chipWrap .chevron {
+    visibility: hidden;
   }
 }
 

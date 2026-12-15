@@ -62,6 +62,18 @@ export interface ContextMenuButtonProps {
 
 /** Pointer position in CSS pixels; keyboard gestures use the trigger's bottom edge. */
 export interface MenuPoint { readonly x: number; readonly y: number }
+/**
+ * One action invoked from the shared popup, captured before the target and opener clear.
+ * Hemi fork: the Workspace chooser closes itself after an action invoked from one of its rows.
+ */
+export interface ContextMenuSelection {
+  /** Monotonic occurrence number; every invoked action takes a new value. */
+  readonly seq: number
+  /** Captured target the invoked action belongs to. */
+  readonly target: ContextMenuTarget
+  /** Instance id of the element that opened the popup; null when it opened without one. */
+  readonly opener: string | null
+}
 /** Keyed icon renderer and optional image URL captured with the action. */
 export interface ContextMenuIcon {
   readonly key: string
@@ -116,8 +128,9 @@ export interface MenuResolution {
   /**
    * Select once; disposed or removed contributions cannot execute.
    * @param id - resolved action id.
+   * @returns whether an enabled action ran.
    */
-  select(id: string): void
+  select(id: string): boolean
   /** Cancel metadata queries and discard callbacks. */
   dispose(): void
 }
@@ -127,6 +140,8 @@ export interface ContextMenus {
   readonly active: ObservableSnapshot<ContextMenuTarget | null>
   /** Instance id of the element that opened the shared popup; null when it was opened without one and after dismissal. */
   readonly opener: ObservableSnapshot<string | null>
+  /** The latest action invoked from the shared popup; null before the first invocation. */
+  readonly selection: ObservableSnapshot<ContextMenuSelection | null>
   /** Target kinds with registered contributions; updates synchronously on registration and withdrawal, without resolving actions. */
   readonly registeredKinds: ObservableSnapshot<readonly (keyof ContextMenuTargetMap)[]>
   /**

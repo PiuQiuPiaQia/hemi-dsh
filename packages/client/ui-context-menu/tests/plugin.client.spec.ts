@@ -206,3 +206,42 @@ it('leaves unbound keyboard gestures native', async () => {
   button.toggle('retired-button', { kind: 'pluginDocument', value: { id: 'retired' } }, { x: 1, y: 2 })
   expect(button.hooks.opener.getSnapshot()).toBeNull()
 })
+
+it('publishes each invoked action with its captured target, opener, and a rising sequence', async () => {
+  const ctx = new Context()
+  ctx.provide('shortcuts', { catalog: createSnapshotStore([]) } as never)
+  let overlay!: MenuOverlayInjected
+  ctx.provide('slots', { provideRoot: () => () => {}, registerFactory: () => () => {},
+    inject: (_name: string, register: Parameters<SlotRegistry['inject']>[1]) => ctx.effect(register),
+    register: (entry: { inject: () => MenuOverlayInjected }) => { overlay = entry.inject(); return () => {} },
+  } as never)
+  ctx.provide('locale', { register: () => () => {}, bind: () => (key: string) => key } as never)
+  const fiber = ctx.plugin({ inject, apply }, syncedConfig({ resolutionTimeoutMs: 1000 }))
+  await fiber.await()
+  try {
+    const run = vi.fn()
+    ctx.contextMenus.register({ target: 'pluginDocument', id: 'selection', order: 0, resolve: () => [
+      { id: 'run', label: 'Run', run },
+      { id: 'disabled', label: 'Disabled', disabled: true, run },
+    ] })
+    const target = { kind: 'pluginDocument' as const, value: { id: 'first' } }
+    expect(ctx.contextMenus.selection.getSnapshot()).toBeNull()
+    ctx.contextMenus.open(target, { x: 1, y: 2 }, { opener: 'row-7' })
+    overlay.select('selection/disabled')
+    overlay.select('selection/missing')
+    expect(run).not.toHaveBeenCalled()
+    expect(ctx.contextMenus.selection.getSnapshot()).toBeNull()
+    ctx.contextMenus.open(target, { x: 1, y: 2 }, { opener: 'row-7' })
+    overlay.select('selection/run')
+    expect(run).toHaveBeenCalledOnce()
+    expect(ctx.contextMenus.selection.getSnapshot()).toEqual({ seq: 1, target, opener: 'row-7' })
+    ctx.contextMenus.open(target, { x: 3, y: 4 })
+    overlay.select('selection/run')
+    expect(ctx.contextMenus.selection.getSnapshot()).toEqual({ seq: 2, target, opener: null })
+    const embedded = ctx.contextMenus.resolve(target)
+    expect(embedded.select('selection/run')).toBe(true)
+    expect(ctx.contextMenus.selection.getSnapshot()).toEqual({ seq: 2, target, opener: null })
+    expect(run).toHaveBeenCalledTimes(3)
+    embedded.dispose()
+  } finally { await fiber.dispose() }
+})

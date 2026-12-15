@@ -15,6 +15,7 @@ import type { DirectoryFlowOwnerProps, WorkspacePickerProps } from '../src/clien
 import { WorkspacePicker } from '../src/client/WorkspacePicker.tsx'
 import { zh } from '../src/client/locales.ts'
 import { MenuItemButton } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { ContextMenuSelection } from '@deepseek-ai/dsh-client-ui-context-menu/client'
 
 // Every fixture carries the resource hook the resources plugin merges into GlobalStandardProps.
 const useResource = (() => ({ status: 'none' as const, value: undefined, failure: undefined, reload: () => {} })) as GlobalStandardProps['useResource']
@@ -94,11 +95,32 @@ function occupancySource(initial = true) {
   }
 }
 
+/** Bound selection source: publishing a value drives the hook like an invoked context-menu action. */
+function selectionSource() {
+  let selection: ContextMenuSelection | null = null
+  const listeners = new Set<() => void>()
+  const use = bindSnapshotSelector({
+    getSnapshot: () => selection,
+    subscribe: (listener: () => void) => {
+      listeners.add(listener)
+      return () => { listeners.delete(listener) }
+    },
+  })
+  return {
+    use,
+    set: (next: ContextMenuSelection) => {
+      selection = next
+      for (const listener of [...listeners]) listener()
+    },
+  }
+}
+
 function mount(
   items: readonly WorkspaceView[] = [workspace('alpha', 'Alpha')],
   createWorkspace = vi.fn(),
   occupancy = occupancySource(),
-  extra?: Pick<WorkspacePickerProps, 'useAddActions' | 'renderSlot'> & Partial<Pick<WorkspacePickerProps, 'useConnections'>>,
+  extra?: Partial<Pick<WorkspacePickerProps,
+    'useAddActions' | 'renderSlot' | 'useConnections' | 'useContextMenu' | 'useContextMenuSelection'>>,
 ) {
   const onPick = vi.fn()
   const onClose = vi.fn()
@@ -115,7 +137,8 @@ function mount(
       useSessions={hook(sessions)}
       useSessionStatus={hook(noPendingInteraction)}
       useSessionRetainInfo={() => undefined}
-      usePanelInfo={usePanelInfo} useContextMenu={contextMenuHook()} useResource={useResource}
+      usePanelInfo={usePanelInfo} useContextMenu={extra?.useContextMenu ?? contextMenuHook()} useResource={useResource}
+      useContextMenuSelection={extra?.useContextMenuSelection ?? hook(null)}
       useWorkspaces={hook(workspaceState(currentItems))}
       {...allowAllAccess}
       {...responsiveHooks()} {...themeHooks()}
@@ -521,6 +544,7 @@ describe('WorkspacePicker', () => {
         useSessionStatus={hook(noPendingInteraction)}
         useSessionRetainInfo={() => undefined}
         usePanelInfo={usePanelInfo} useContextMenu={contextMenuHook()} useResource={useResource}
+        useContextMenuSelection={hook(null)}
         {...allowAllAccess}
         {...responsiveHooks()} {...themeHooks()}
         onPick={vi.fn()} onClose={vi.fn()} createWorkspace={vi.fn()}
@@ -542,6 +566,7 @@ describe('WorkspacePicker', () => {
         useSessionStatus={hook(noPendingInteraction)}
         useSessionRetainInfo={() => undefined}
         usePanelInfo={usePanelInfo} useContextMenu={contextMenuHook()} useResource={useResource}
+        useContextMenuSelection={hook(null)}
         {...allowAllAccess}
         {...responsiveHooks()} {...themeHooks()}
         onPick={vi.fn()} onClose={vi.fn()} createWorkspace={vi.fn()}
@@ -623,5 +648,45 @@ describe('WorkspacePicker', () => {
     expect(b.probe.owner!.open).toBe(false)
     expect(screen.getByRole<HTMLButtonElement>('menuitem', { name: 'Alpha' }).disabled).toBe(false)
     expect(screen.queryByRole('menuitem', { name: '添加工作区…' })).toBeNull()
+  })
+
+  it('opens the shared Workspace context menu from a listed row without selecting it', () => {
+    const open = vi.fn()
+    const executionTarget = { provider: 'hemi-ssh', id: 'target' } as NonNullable<WorkspaceView['executionTarget']>
+    const b = mount([
+      { ...workspace('remote', 'Remote'), displayTitle: 'Remote（ssh）', executionTarget },
+      workspace('alpha', 'Alpha'),
+    ], vi.fn(), occupancySource(), { useContextMenu: contextMenuHook(open) })
+    fireEvent.contextMenu(screen.getByRole('menuitem', { name: 'Alpha' }), { clientX: 12, clientY: 34 })
+    expect(open).toHaveBeenLastCalledWith(
+      { kind: 'workspace', value: { workspaceId: wid('alpha'), path: '/projects/alpha', displayTitle: 'Alpha' } },
+      { x: 12, y: 34 }, expect.any(String),
+    )
+    fireEvent.keyDown(screen.getByRole('menuitem', { name: 'Remote（ssh）' }), { key: 'F10', shiftKey: true })
+    expect(open).toHaveBeenLastCalledWith(
+      { kind: 'workspace', value: {
+        workspaceId: wid('remote'), path: '/projects/remote', displayTitle: 'Remote（ssh）', executionTarget,
+      } },
+      { x: 0, y: 0 }, expect.any(String),
+    )
+    expect(b.onPick).not.toHaveBeenCalled()
+  })
+
+  it('closes the picker for a context action invoked from its own row and restores the anchor focus', () => {
+    const open = vi.fn()
+    const selections = selectionSource()
+    const b = mount([workspace('alpha', 'Alpha')], vi.fn(), occupancySource(), {
+      useContextMenu: contextMenuHook(open), useContextMenuSelection: selections.use,
+    })
+    fireEvent.contextMenu(screen.getByRole('menuitem', { name: 'Alpha' }), { clientX: 1, clientY: 2 })
+    const opener = open.mock.lastCall?.[2] as string
+    const target = { kind: 'workspace' as const, value: { workspaceId: wid('alpha'), path: '/projects/alpha', displayTitle: 'Alpha' } }
+    act(() => { selections.set({ seq: 1, target, opener: 'another-picker' }) })
+    expect(b.onClose).not.toHaveBeenCalled()
+    act(() => { selections.set({ seq: 2, target, opener }) })
+    expect(b.onClose).toHaveBeenCalledOnce()
+    expect(document.activeElement).toBe(b.anchor)
+    act(() => { selections.set({ seq: 2, target, opener }) })
+    expect(b.onClose).toHaveBeenCalledOnce()
   })
 })

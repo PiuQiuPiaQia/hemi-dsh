@@ -33,7 +33,7 @@ async function deviceId(ctx: Context): Promise<string> {
 export interface BigModelCatalog {
   /** Selected models in selection order, explicit capability edits applied. */
   readonly models: readonly Model<Api>[]
-  /** Request reasoning defaults chosen for IDs the shipped catalog does not list. */
+  /** Request reasoning defaults for selected model IDs. */
   readonly configuredReasoningEfforts: ReadonlyMap<string, ModelThinkingLevel>
 }
 
@@ -57,18 +57,24 @@ export function bigModelCatalog(
 ): BigModelCatalog {
   const installed = new Map(shipped.map(model => [model.id, model]))
   const selectedIds = selected ?? [...installed.keys()]
+  const shippedByLowercase = new Map(shipped.map(model => [model.id.toLowerCase(), model]))
+  for (const id of selectedIds) {
+    const model = shippedByLowercase.get(id.toLowerCase())
+    if (!installed.has(id) && model !== undefined) installed.set(id, { ...model, id })
+  }
   const missing = selectedIds.filter(id => !installed.has(id))
-  let configuredReasoningEfforts: ReadonlyMap<string, ModelThinkingLevel> = new Map()
+  const configuredReasoningEfforts = new Map<string, ModelThinkingLevel>()
   if (missing.length > 0) {
     const fallback = resolveProfiles(withProtocolReasoning({ [BIGMODEL_PROVIDER]: {
       api: 'anthropic-messages', baseURL: BIGMODEL_BASE_URL, models: missing.map(id => ({ id })),
     } }, reasoningDefaults)).get(BIGMODEL_PROVIDER)
     for (const model of fallback?.piProvider?.getModels() ?? []) installed.set(model.id, model)
-    configuredReasoningEfforts = fallback?.configuredReasoningEfforts ?? configuredReasoningEfforts
+    for (const [id, effort] of fallback?.configuredReasoningEfforts ?? []) configuredReasoningEfforts.set(id, effort)
   }
   const models = selectedIds.map((id) => {
     const model = installed.get(id)
     if (model === undefined) throw new LlmError('The selected subscription model could not be configured.', 'INVALID_CONFIG')
+    if (id.toLowerCase() === 'glm-5.4') configuredReasoningEfforts.set(id, 'high')
     const override = overrides?.[id]
     return { ...model, ...override, input: [...(override?.input?.length ? override.input : model.input)] }
   })
@@ -109,12 +115,12 @@ export function mountBigModel(ctx: Context, selection: () => readonly string[] |
   const key = recordKeyFor(BIGMODEL_PROVIDER)
   let lastSelection: readonly string[] | undefined
   let lastOverrides: Record<string, ModelOptions> | undefined
-  let currentProfiles = profiles
+  let currentProfiles: typeof profiles | undefined
   const adapter = new PiAiAdapter({
     profiles: () => {
       const selected = selection()
       const options = overrides()
-      if (selected === lastSelection && options === lastOverrides) return currentProfiles
+      if (currentProfiles !== undefined && selected === lastSelection && options === lastOverrides) return currentProfiles
       lastSelection = selected
       lastOverrides = options
       const catalog = bigModelCatalog(provider.getModels(), selected, options, reasoningDefaults)

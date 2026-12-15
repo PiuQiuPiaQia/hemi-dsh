@@ -648,6 +648,28 @@ describe('ConversationRoot resident composer', () => {
     expect(b.view.getByText('Selected Folder')).toBeTruthy()
   })
 
+  it('offers a chip reset that returns to the default Workspace while another Workspace is selected', () => {
+    const b = mount(sessionSnapshotOf({ blank: true }), [
+      { ...workspace('one'), sessionIds: [SID] },
+      { ...workspace('home'), title: 'default-workspace' },
+    ])
+    const reset = b.view.getByRole('button', { name: '切换到默认工作区' })
+    fireEvent.click(reset)
+    expect(b.retargetWorkspace).toHaveBeenCalledWith(wid('home'), b.moveDraft)
+    expect(b.view.getByText('默认工作区')).toBeTruthy()
+    expect(b.view.queryByRole('button', { name: '切换到默认工作区' })).toBeNull()
+  })
+
+  it('hides the chip reset on the default Workspace or when no default Workspace is listed', () => {
+    const isDefault = mount(sessionSnapshotOf({ blank: true }), [
+      { ...workspace('home'), title: 'default-workspace', sessionIds: [SID] },
+      workspace('other'),
+    ])
+    expect(isDefault.view.queryByRole('button', { name: '切换到默认工作区' })).toBeNull()
+    const absent = mount(sessionSnapshotOf({ blank: true }), [{ ...workspace('one'), sessionIds: [SID] }])
+    expect(absent.view.queryByRole('button', { name: '切换到默认工作区' })).toBeNull()
+  })
+
   it('keeps a rejected first prompt engaging instead of returning to the Hero', () => {
     const failed = sessionSnapshotOf({
       blank: true,
@@ -948,7 +970,7 @@ describe('ConversationRoot resident composer', () => {
     ], undefined, { agentPresetLabel: '标准模式' })
     const workspaceButton = b.view.getByRole('button', { name: '选择工作区' })
     const modeButton = b.view.getByRole('button', { name: '标准模式' })
-    expect(modeButton.parentElement?.parentElement).toBe(workspaceButton.parentElement)
+    expect(modeButton.parentElement?.parentElement).toBe(workspaceButton.parentElement?.parentElement)
     expect(workspaceButton.getAttribute('title')).toBe(title)
     modeButton.focus()
     fireEvent.click(workspaceButton)

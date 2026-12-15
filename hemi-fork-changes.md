@@ -113,6 +113,20 @@ Hemi 在角色配置中为侦察、分析、执行、设计声明 `subagentOnly`
 
 `core/session/src/known-event-types.ts`、持久化与配置目录、客户端插槽目录由生成器维护；出现 Hemi 名称是源声明的生成结果，不手写删改。相关测试与预期输出跟随所属行为维护。未涉及本次收拢的其他工作区改动保持原状。
 
+## 2026-12-15 · 工作区按钮的默认工作区重置
+
+- 新会话 hero 的 Workspace chip：默认工作区（存储标题为 `default-workspace` 的工作区，界面显示为「默认工作区」）存在且当前选中的不是它时，hover 该 chip 会把 chevron 原位换成一个小 ×（[HeroShell.module.css](packages/client/ui-conversation/src/client/skeleton/HeroShell.module.css) 的 `.workspaceReset` 覆盖按钮，与 `.workspace` 同组按钮样式；无 hover 设备始终显示 ×），点击沿用选择工作区的 `onWorkspaceSelected(workspaceId, moveDraft)` 流程切回默认工作区，选中后 × 不再出现。[ConversationContent](packages/client/ui-conversation/src/client/skeleton/ConversationContent.tsx) 负责默认工作区判定与选择，[EmptyHero.tsx](packages/client/ui-conversation/src/client/skeleton/EmptyHero.tsx) 的 `WorkspaceChip` 持有该覆盖按钮与其 tooltip；文案是 ui-conversation 的 `hero.switchToDefaultWorkspace`。
+- 客户端 Workspace 快照没有 `defaultWorkspaceId`，这里沿用 ui-schedule 已在用的 `title === DEFAULT_WORKSPACE_DIRECTORY` 约定；合并上游时如果快照开始提供默认工作区身份，改用该字段。8 种 locale 同步新增文案。
+- 验证：ui-conversation 全量单测通过（新增两条：显示条件与点击切换、已默认或无默认时不显示）；`apps/web/tests/default-workspace.e2e.ts` 新增真实浏览器用例。
+
+## 2026-12-15 · 选择器工作区行的右键菜单
+
+- 新会话页「选择工作区」下拉（`conversation.hero.workspace` 的 `WorkspacePickFlow` 与 `workspace.picker` Factory）中列出的工作区行复用侧栏工作区行的 `workspace` 右键目标：右键、菜单键或 Shift+F10 打开同一份菜单，不选择该行。选择一项后选择器收起并把焦点还给触发按钮；Escape 只关闭菜单，选择器保留（与同一下拉中的 SSH 连接行一致）。
+- 位置：[ui-primitives Menu](packages/client/ui-primitives/src/client/Menu.tsx) 为 `MenuItem` 增加可选 `contextMenuProps` 并转发给该行按钮；[ui-context-menu](packages/client/ui-context-menu/src/client/index.ts) 增加 `ContextMenus.selection`（`seq`/`target`/`opener`），`MenuResolution.select` 返回是否执行了已启用的操作；[ui-workspace](packages/client/ui-workspace/src/client/WorkspacePicker.tsx) 的 `WorkspacePickFlow` 为列出的工作区行绑定 `getTriggerProps`，两个注入面增加 `contextMenuSelection` 并在本选择器行触发的动作完成后收起。选择器的行是 `Menu` 数据条目，菜单没有把右键手势附加到数据行按钮的入口；共享菜单也没有「由该行触发的动作已执行」的通知，因此两个扩展都加在各自拥有者：通用的数据行手势字段与共享菜单的完成通知，工作区内容仍只在 ui-workspace。
+- 行为差异：`MenuResolution.select` 的返回值由 `void` 变为布尔值（未启用、子菜单父行、未知或已释放的 id 返回 false）；解析与执行流程不变。此前选择器里的工作区行没有任何右键绑定，Electron 下没有默认菜单。
+- 验证：单测覆盖数据行手势转发、`selection` 发布与 `select` 返回值、选择器行的目标/键盘手势/收起与焦点；`apps/web/tests/context-menus.e2e.ts` 新增三平台真实浏览器用例（菜单四项、Escape 后行仍聚焦、选「重命名」后选择器关闭并开对话框）；`ui-context-menu` 源码覆盖率 100%，客户端聚合 typecheck 通过。既有失败另行记录（与本次无关）：会话菜单快照多一条「Mark as unread」、`updates an open Session menu…` 超时、`offers completed Desktop destinations…` 的 toast 定位，以及 `hemi-ssh-servers.e2e.ts` 的 remote-workspace-actions golden 分隔线；stash 后同一基线复现。
+- 合并上游时核对：`Menu` 是否已有数据行手势入口、`contextMenus` 是否已有选中完成通知、`WorkspacePickFlow` 与 `MenuItem` 的结构是否变化；若上游提供等价扩展，撤下本改动并沿用上游。
+
 ## 2026-12-10 · 合并上游 DSH 0.2.3-alpha.4
 
 - 合并上游 DSH 0.2.3-alpha.3…0.2.3-alpha.4（tag `dsh-v0.2.3-alpha.4`，737 提交，4005 个文件，+141102/−30538）。137 处冲突全部解决：39 份文档（19 对英中与根 `AGENTS.md`）、36 个生成物与清单配置、62 个源码与测试。生成物、配对记录与锁文件先取上游，再由 18 个生成器、`verify-translation-pairing --write --all`（1604 对）与重新安装恢复 Hemi 条目；12 个 Hemi 包版本对齐 0.2.3-alpha.4。

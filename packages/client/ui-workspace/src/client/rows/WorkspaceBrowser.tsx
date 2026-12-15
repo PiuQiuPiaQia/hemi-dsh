@@ -962,7 +962,7 @@ export function WorkspaceBrowser({
   requestAddWorkspace,
   closeAddWorkspace,
   setDirectoryBusy,
-  renderSlot, renderFactorySlot, useContextMenuOpener, useContextMenu,
+  renderSlot, renderFactorySlot, useContextMenuOpener, useContextMenu, useContextMenuSelection,
   t,
 }: WorkspaceBrowserProps) {
   const home = useHostInfo(info => info.home)
@@ -1402,6 +1402,8 @@ export function WorkspaceBrowser({
         {/* Add flow + its error dialog (same package — direct composition). */}
         <WorkspacePickFlow
           t={t}
+          useContextMenu={useContextMenu}
+          useContextMenuSelection={useContextMenuSelection}
           open={wsPickerOpen}
           anchorRef={wsPlusRef}
           useWorkspaces={useWorkspaces}

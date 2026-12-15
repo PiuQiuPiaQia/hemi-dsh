@@ -37,7 +37,7 @@
  * the row's Session identity; a Session binding would activate and retain
  * every listed Session.
  */
-import type {} from '@deepseek-ai/dsh-client-ui-context-menu/client'
+import type { ContextMenuSelection } from '@deepseek-ai/dsh-client-ui-context-menu/client'
 import type {
   FactoryComponentPropsOf, HostObservable, InjectFace, PropsHooks, PropsLocale, PropsRenderFactories, PropsRenderSlots,
   PropsRuntime, PropsStore, SlotHookFactory,
@@ -307,6 +307,8 @@ export type WorkspaceBrowserInjected = {
     workspaceActionRequest: HostObservable<WorkspaceActionRequest | null>
     /** Instance id of the element that opened the shared context menu. */
     contextMenuOpener: HostObservable<string | null>
+    /** Latest action invoked from the shared context menu; null before the first invocation. */
+    contextMenuSelection: HostObservable<ContextMenuSelection | null>
     /**
      * Fixed Host facts, reached through a hook rather than injected as values:
      * the renderer memoizes an entry's inject result for the registration's
@@ -586,6 +588,8 @@ export type WorkspacePickerInjected = DirectoryPickingInjected & {
   hooks: DirectoryPickingInjected['hooks'] & {
     addActions: HostObservable<boolean>
     connections: HostObservable<boolean>
+    /** Latest action invoked from the shared context menu; null before the first invocation. */
+    contextMenuSelection: HostObservable<ContextMenuSelection | null>
   }
   /** Adopt a picked host directory as a real Workspace before targeting a Session. */
   createWorkspace: (input: { path: string }) => Promise<WorkspaceView>

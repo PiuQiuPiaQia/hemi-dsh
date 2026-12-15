@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type {
-  CSSProperties, FocusEvent as ReactFocusEvent, MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent, ReactNode, RefObject,
+  CSSProperties, FocusEvent as ReactFocusEvent, HTMLAttributes, MouseEvent as ReactMouseEvent,
+  PointerEvent as ReactPointerEvent, ReactNode, RefObject,
 } from 'react'
 import { createPortal } from 'react-dom'
 import clsx from 'clsx'
@@ -29,6 +30,14 @@ export interface MenuItem {
   danger?: boolean
   /** Child choices opened by hover, focus, click, or ArrowRight; placement follows available space. */
   submenu?: readonly MenuEntry[]
+  /**
+   * Context-menu gesture props for this row's button, as a context-menu plugin's
+   * `getTriggerProps` returns them; spread onto the button, where they add the
+   * pointer and keyboard gestures beside its normal activation.
+   * Hemi fork: the Workspace chooser lists its rows as data entries, which had no
+   * per-row gesture props before; the field stays generic so any data row can use it.
+   */
+  contextMenuProps?: Pick<HTMLAttributes<HTMLElement>, 'onContextMenu' | 'onKeyDown' | 'tabIndex'> | undefined
 }
 
 /** Hairline between item groups (not selectable). */
@@ -135,6 +144,7 @@ function MenuEntryRow({ entry, reserveIcon, selected, selection, submenu, onSele
       aria-expanded={hasSub ? submenu.entry?.id === entry.id && !submenu.hidden : undefined}
       wrapperProps={hasSub ? { onPointerEnter: enter, onPointerLeave: leave } : undefined}
       onFocus={hasSub ? focus : undefined}
+      {...entry.contextMenuProps}
       onClick={activate}>{entry.label}</MenuRow>
   )
 }
