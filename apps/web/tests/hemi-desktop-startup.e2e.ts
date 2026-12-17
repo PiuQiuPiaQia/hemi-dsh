@@ -3,19 +3,21 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { chromium } from 'playwright'
+import { chromium, type Browser, type Page } from 'playwright'
 import { expect, it, onTestFinished } from 'vitest'
 import type { SessionRequestId } from '@deepseek-ai/dsh-api-session-controller/types'
 import type {} from '@deepseek-ai/dsh-api-settings-controller'
 import { LlmAdapter } from '@deepseek-ai/dsh-llm'
 import type { GenerateOptions, StreamChunk } from '@deepseek-ai/dsh-llm'
 import type {} from '@deepseek-ai/dsh-hemi-model-settings'
-import { captureStableAria, compareOrRefreshGolden, launchWebScaffold, webSnapshotMode } from './scaffold.ts'
-import { ZH_BROWSER_LOCALE } from './support.ts'
+import { captureStableAria, compareOrRefreshGolden, launchWebScaffold, webSnapshotMode, type WebScaffold } from './scaffold.ts'
+import { connectFreshWorkspaceZh, ZH_BROWSER_LOCALE } from './support.ts'
 
-it('opens the generic introduction and connection settings without a DeepSeek account service', async () => {
-  const scratch = await mkdtemp(join(tmpdir(), 'hemi-desktop-startup-'))
-  onTestFinished(() => rm(scratch, { recursive: true, force: true }))
+const WELCOME_DIALOG = '欢迎使用 Hemi'
+const FIRST_REPLY = 'WELCOME_FIRST_REPLY'
+
+/** The Desktop composition without any DeepSeek account service, as an overlay over the shipped Web profile. */
+async function writeDesktopPatch(scratch: string): Promise<string> {
   const patch = join(scratch, 'desktop.patch.yml')
   await writeFile(patch, [
     '- id: hemi-model-settings\n  disabled: false\n  config:\n    desktopStartup: true',
@@ -25,6 +27,54 @@ it('opens the generic introduction and connection settings without a DeepSeek ac
     ...['deepseek-account', 'account-controller', 'ui-settings-account', 'llm-deepseek-account'].map(id => `- id: ${id}\n  disabled: true`),
     '- id: ui-settings-models\n  config:\n    credentialOnboarding: false\n    showSettingsSection: false',
   ].join('\n') + '\n')
+  return patch
+}
+
+/** A keyless provider whose every request answers with one fixed text reply. */
+function fixedReplyAdapter(provider: string): LlmAdapter {
+  return new class extends LlmAdapter {
+    override providerInfo(id: string) { return { id, name: 'Welcome test provider' } }
+    override async listModels() { return [{ provider, id: 'local-model', name: 'Local model' }] }
+    override async resolveModel(id: string, model: string) { return { provider: id, id: model, name: 'Local model' } }
+    override async *stream(_options: GenerateOptions): AsyncIterable<StreamChunk> {
+      yield { type: 'block-start', index: 0, blockType: 'text' }
+      yield { type: 'text-delta', index: 0, text: FIRST_REPLY }
+      yield { type: 'block-end', index: 0, block: { type: 'text', text: FIRST_REPLY } }
+      yield { type: 'finish', reason: { kind: 'stop' } }
+    }
+  }()
+}
+
+/**
+ * Open a fresh Desktop profile in the Chinese browser locale and wait for its introduction.
+ * @param browser - Playwright browser.
+ * @param scaffold - Running Web scaffold.
+ * @param beforeLoad - Attaches page listeners that must observe the first load.
+ * @returns the page with its first-run introduction visible, and the uncaught exceptions it recorded.
+ */
+async function openDesktopPage(browser: Browser, scaffold: WebScaffold, beforeLoad: (page: Page) => void = () => {}) {
+  const page = await browser.newPage({ locale: ZH_BROWSER_LOCALE })
+  await page.addInitScript('globalThis.dshDesktop = { protocolVersion: 1 }')
+  const errors: Error[] = []
+  page.on('pageerror', error => errors.push(error))
+  beforeLoad(page)
+  await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
+  const welcome = page.getByRole('dialog', { name: WELCOME_DIALOG, exact: true })
+  await welcome.waitFor({ timeout: 30_000 })
+  return { page, errors, welcome }
+}
+
+/** Resolve two animation frames later, after the render passes queued by the preceding transition have committed. */
+function settleFrames(page: Page): Promise<void> {
+  return page.evaluate(() => new Promise<void>((resolve) => {
+    requestAnimationFrame(() => { requestAnimationFrame(() => { resolve() }) })
+  }))
+}
+
+it('opens the generic introduction and connection settings without a DeepSeek account service', async () => {
+  const scratch = await mkdtemp(join(tmpdir(), 'hemi-desktop-startup-'))
+  onTestFinished(() => rm(scratch, { recursive: true, force: true }))
+  const patch = await writeDesktopPatch(scratch)
   const scaffold = await launchWebScaffold({ developerTools: false, extraOverlayPath: patch, deepSeekMissingCredential: true })
   onTestFinished(() => scaffold.close())
   expect(scaffold.ctx.get('deepseekAccount')).toBeUndefined()
@@ -34,21 +84,16 @@ it('opens the generic introduction and connection settings without a DeepSeek ac
   expect(scaffold.ctx.agentDefaultModel.currentSelection()).toBeUndefined()
   const browser = await chromium.launch()
   onTestFinished(() => browser.close())
-  const page = await browser.newPage({ locale: ZH_BROWSER_LOCALE })
-  await page.addInitScript('globalThis.dshDesktop = { protocolVersion: 1 }')
-  const errors: Error[] = []
   const accountRequests: string[] = []
-  page.on('pageerror', error => errors.push(error))
-  page.on('request', (request) => { if (new URL(request.url()).pathname.startsWith('/api/account/')) accountRequests.push(request.url()) })
-  await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
-  const welcome = page.getByRole('dialog', { name: '欢迎使用 Hemi', exact: true })
-  await welcome.waitFor({ timeout: 30_000 })
+  const { page, errors, welcome } = await openDesktopPage(browser, scaffold, (opened) => {
+    opened.on('request', (request) => { if (new URL(request.url()).pathname.startsWith('/api/account/')) accountRequests.push(request.url()) })
+  })
   expect(await welcome.getByRole('button', { name: '配置模型', exact: true }).count()).toBe(1)
   expect(await welcome.getByRole('button', { name: '进入工作区', exact: true }).count()).toBe(1)
   expect(await welcome.getByText('DeepSeek', { exact: true }).count()).toBe(0)
   const golden = fileURLToPath(new URL('./expected/hemi-desktop-startup/welcome.expected.md', import.meta.url))
   await mkdir(join(golden, '..'), { recursive: true })
-  await compareOrRefreshGolden(golden, await captureStableAria(page, '[role="dialog"][aria-label="欢迎使用 Hemi"]', scaffold.workspaceCwd), webSnapshotMode())
+  await compareOrRefreshGolden(golden, await captureStableAria(page, `[role="dialog"][aria-label="${WELCOME_DIALOG}"]`, scaffold.workspaceCwd), webSnapshotMode())
   await mkdir('.artifacts/hemi-desktop-neutral', { recursive: true })
   const viewports = [{ width: 1280, height: 820 }, { width: 1024, height: 660 }, { width: 600, height: 600 }, { width: 360, height: 640 }]
   for (const viewport of viewports) {
@@ -113,6 +158,41 @@ it('opens the generic introduction and connection settings without a DeepSeek ac
   await page.getByRole('button', { name: '设置', exact: true }).waitFor()
   await page.getByRole('button', { name: '设置', exact: true }).click()
   await page.getByRole('dialog', { name: '设置', exact: true }).waitFor()
-  expect(await page.getByRole('dialog', { name: '欢迎使用 Hemi', exact: true }).count()).toBe(0)
+  expect(await page.getByRole('dialog', { name: WELCOME_DIALOG, exact: true }).count()).toBe(0)
+  expect(errors).toEqual([])
+})
+
+it('keeps a completed introduction closed when a new Session opens in the same run', async () => {
+  const scratch = await mkdtemp(join(tmpdir(), 'hemi-desktop-welcome-'))
+  onTestFinished(() => rm(scratch, { recursive: true, force: true }))
+  const patch = await writeDesktopPatch(scratch)
+  const scaffold = await launchWebScaffold({ developerTools: false, extraOverlayPath: patch, deepSeekMissingCredential: true })
+  onTestFinished(() => scaffold.close())
+  const browser = await chromium.launch()
+  onTestFinished(() => browser.close())
+  const { page, errors, welcome } = await openDesktopPage(browser, scaffold)
+  await welcome.getByRole('button', { name: '进入工作区', exact: true }).click()
+  await welcome.waitFor({ state: 'detached' })
+  expect(scaffold.ctx.hemiModelSettings.desktopWelcome()).toEqual({ enabled: true, completed: true })
+  // One admitted prompt takes the main Session out of its blank state.
+  scaffold.ctx.effect(() => scaffold.ctx.llm.registerAdapter(['welcome-test'], fixedReplyAdapter('welcome-test')))
+  const holder = await scaffold.ctx.sessionController.create({})
+  await scaffold.ctx.sessionController.selectModel({ sessionId: holder.sessionId, provider: 'welcome-test', model: 'local-model' })
+  await expect.poll(() => scaffold.ctx.agentDefaultModel.currentSelection()).toMatchObject({ provider: 'welcome-test', model: 'local-model' })
+  await connectFreshWorkspaceZh(page, scaffold.workspaceCwd)
+  const composer = page.locator('[data-composer-input]')
+  await composer.and(page.locator('[contenteditable="true"]')).waitFor()
+  await composer.click()
+  await page.keyboard.type('WELCOME_FIRST_PROMPT')
+  await page.keyboard.press('Enter')
+  await page.getByText(FIRST_REPLY, { exact: true }).first().waitFor({ timeout: 30_000 })
+  // A new Session is blank again. The coordinator remounts the registered introduction step there, and the
+  // step must yield from its completion marker instead of taking the viewport a second time.
+  await page.getByRole('button', { name: '新建会话', exact: true }).filter({ hasText: '新会话' }).click()
+  await expect.poll(() => page.getByText(FIRST_REPLY, { exact: true }).count(), { timeout: 15_000 }).toBe(0)
+  await composer.and(page.locator('[contenteditable="true"]')).waitFor()
+  await settleFrames(page)
+  expect(await page.getByRole('dialog', { name: WELCOME_DIALOG, exact: true }).count()).toBe(0)
+  expect(scaffold.ctx.hemiModelSettings.desktopWelcome()).toEqual({ enabled: true, completed: true })
   expect(errors).toEqual([])
 })

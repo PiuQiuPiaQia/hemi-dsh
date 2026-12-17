@@ -1,6 +1,7 @@
 import { existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { resolveDesktopPaths } from '../src/paths.ts'
 import { createPluginProfile, DesktopProjectManager } from '../src/project-manager.ts'
@@ -371,9 +372,25 @@ it('adds the Desktop bundle to an existing profile before third-party overrides 
   ])
 })
 
-/** Preinstalled packages and versions the test runtime declares, in seeding order. */
-const PREINSTALLED = { 'dsh-pocket': '2.13.0', 'dsh-mnemon': '0.5.45', 'dsh-native-browser': '0.2.4' } as const
-const PREINSTALLED_NAMES = Object.keys(PREINSTALLED)
+/**
+ * The preinstalled packages at the exact versions the CLI manifest pins, read rather than restated so the seeding
+ * fixture cannot drift from the installation it models.
+ */
+const PREINSTALLED_NAMES = ['dsh-pocket', 'dsh-mnemon', 'dsh-native-browser'] as const
+const CLI_DEPENDENCIES: Readonly<Record<string, string>> = (JSON.parse(readFileSync(
+  fileURLToPath(new URL('../../cli/package.json', import.meta.url)), 'utf8')) as { dependencies: Record<string, string> }).dependencies
+
+/** The pinned version of one preinstalled package; a dropped pin fails the fixture instead of seeding a guess. */
+function pinnedVersion(name: (typeof PREINSTALLED_NAMES)[number]): string {
+  const version = CLI_DEPENDENCIES[name]
+  if (version === undefined) throw new Error(`the CLI manifest no longer pins the preinstalled package ${name}`)
+  return version
+}
+const PREINSTALLED: Readonly<Record<(typeof PREINSTALLED_NAMES)[number], string>> = {
+  'dsh-pocket': pinnedVersion('dsh-pocket'),
+  'dsh-mnemon': pinnedVersion('dsh-mnemon'),
+  'dsh-native-browser': pinnedVersion('dsh-native-browser'),
+}
 function readDesktopManifest(manager: DesktopProjectManager): DesktopManifest {
   return JSON.parse(readFileSync(join(manager.paths.profile, 'package.json'), 'utf8')) as DesktopManifest
 }
@@ -412,7 +429,7 @@ describe('desktop preinstalled plugin seeding', () => {
     expect(loaded.layers.map(layer => layer.packageName)).toEqual(expect.arrayContaining([...PREINSTALLED_NAMES]))
     // Hemi fork: the shared runtime fixture ships the Desktop package without its bundle declaration, so only the
     // preinstalled bundles are required to load.
-    expect(loaded.skippedBundles.filter(skipped => PREINSTALLED_NAMES.includes(skipped.packageName))).toEqual([])
+    expect(loaded.skippedBundles.filter(skipped => Object.hasOwn(PREINSTALLED, skipped.packageName))).toEqual([])
 
     const before = readFileSync(join(manager.paths.profile, 'package.json'), 'utf8')
     await manager.applyRelease()

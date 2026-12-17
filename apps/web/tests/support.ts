@@ -350,6 +350,26 @@ export async function revealNavigationDrawer(page: Page, locale: 'en' | 'zh' | '
 }
 
 /**
+ * Activate the workspace picker's add trigger and reach the directory dialog.
+ * While a directory flow or further connection kinds are offered, the trigger opens a menu and the
+ * directory dialog follows its first item; with the native chooser as the only route the dialog opens directly.
+ * @param page - the page under test.
+ * @param trigger - accessible name of the add-workspace button in the page locale.
+ * @param menuItem - accessible name of the menu item that opens the directory dialog.
+ * @param dialogName - accessible name of the directory dialog.
+ * @returns the visible directory dialog.
+ */
+async function openWorkspaceDirectoryDialog(page: Page, trigger: string, menuItem: string, dialogName: string): Promise<ReturnType<Page['getByRole']>> {
+  await page.getByRole('button', { name: trigger, exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: dialogName })
+  const menu = page.getByRole('menuitem', { name: menuItem, exact: true })
+  await dialog.or(menu).first().waitFor({ timeout: 10_000 })
+  if (await menu.count() > 0) await menu.click()
+  await dialog.waitFor({ timeout: 10_000 })
+  return dialog
+}
+
+/**
  * Drive the hero's workspace picker through the composed directory dialog
  * until the live composer unlocks. A fresh world has no Workspace, so the boot
  * lands in the Workspace-trigger view state (startup auto-selection has nothing to
@@ -369,9 +389,7 @@ export async function revealNavigationDrawer(page: Page, locale: 'en' | 'zh' | '
 export async function connectFreshWorkspace(page: Page, root: string, name = 'workspace'): Promise<void> {
   mkdirSync(join(root, name), { recursive: true })
   await revealNavigationDrawer(page, 'en')
-  await page.getByRole('button', { name: 'Add workspace', exact: true }).click()
-  const dialog = page.getByRole('dialog', { name: 'Select Workspace Directory' })
-  await dialog.waitFor({ timeout: 10_000 })
+  const dialog = await openWorkspaceDirectoryDialog(page, 'Add workspace', 'Add workspace…', 'Select Workspace Directory')
   await dialog.getByRole('button', { name: 'Edit path' }).click()
   const pathInput = dialog.getByRole('textbox', { name: 'Edit path' })
   await pathInput.fill(join(root, name))
@@ -396,9 +414,7 @@ export async function connectFreshWorkspace(page: Page, root: string, name = 'wo
 export async function connectFreshWorkspaceZh(page: Page, root: string, name = 'workspace', modelAvailable = true): Promise<void> {
   mkdirSync(join(root, name), { recursive: true })
   await revealNavigationDrawer(page, 'zh')
-  await page.getByRole('button', { name: '添加工作区', exact: true }).click()
-  const dialog = page.getByRole('dialog', { name: '选择工作区目录' })
-  await dialog.waitFor({ timeout: 10_000 })
+  const dialog = await openWorkspaceDirectoryDialog(page, '添加工作区', '添加工作区…', '选择工作区目录')
   await dialog.getByRole('button', { name: '编辑路径' }).click()
   const pathInput = dialog.getByRole('textbox', { name: '编辑路径' })
   await pathInput.fill(join(root, name))

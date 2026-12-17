@@ -133,8 +133,10 @@ minimumReleaseAgeExclude:
   - pnpm@11.28.5
   # Desktop packaging requires this Electron fingerprint with node-addon-require-builtin 0.1.10.
   - electron@44.11.5
-  # Hemi fork: apps/cli pins the preinstalled original dsh-pocket release; exempt that exact pin from the release-age wait.
-  - dsh-pocket@2.13.0
+  # Hemi fork: apps/cli pins the preinstalled original dsh-pocket release that its bundled GPL source archive must
+  # match, and the preinstalled dsh-mnemon release is inside its release-age window; exempt both exact pins.
+  - dsh-pocket@2.13.4
+  - dsh-mnemon@0.5.70
   # Stagehand 4.4.0 carries the reviewed zod 4.6.6 pin; install it without the release-age wait.
   - '@browserbasehq/stagehand@4.4.0'
   - '@deepseek-ai/dsh-brand@0.2.2-rc.4'

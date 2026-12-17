@@ -1,5 +1,6 @@
 /** Register the separate Hemi Model Connections settings page. */
 import type { Context } from '@deepseek-ai/cordis'
+import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import type {} from '@deepseek-ai/dsh-client-locale/client'
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 import type {} from '@deepseek-ai/dsh-client-ui-settings/client'
@@ -9,7 +10,7 @@ import modelSettingsRemote from '@deepseek-ai/dsh-hemi-model-settings/remote'
 import type { RemoteResult } from '@deepseek-ai/dsh-typert-protocol'
 
 import css from './ConnectionTest.module.css'
-import { DesktopWelcome } from './DesktopWelcome.tsx'
+import { DesktopWelcome, type DesktopWelcomeState } from './DesktopWelcome.tsx'
 
 /** Locale namespace for the settings page. */
 type ModelTestActions = { test: (provider: string, model: string, signal: AbortSignal) => Promise<boolean> }
@@ -65,6 +66,10 @@ export async function apply(ctx: Context): Promise<() => Promise<void>> {
   }
 }
 
+/**
+ * Bind the model test actions and contribute the settings page and, on Desktop, the introduction step.
+ * @param ctx - client context with the Hemi model settings Remote mounted.
+ */
 async function registerPage(ctx: Context): Promise<void> {
   ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'hemi-model-settings: dictionaries')
   const t = ctx.locale.bind(NS)
@@ -81,18 +86,28 @@ async function registerPage(ctx: Context): Promise<void> {
     inject: () => ({ actions }),
   }, ModelSettingsPage))
   if (!('dshDesktop' in globalThis)) return
+  // The step stays registered for the rest of this run, so it must hear about its own completion
+  // marker: the coordinator mounts it again for every blank main Session.
+  const completed = createSnapshotStore(false)
+  const read = async (): Promise<DesktopWelcomeState> => {
+    const state = await unwrap(ctx.remote.hemiModelSettings.desktopWelcome())
+    if (state.completed) completed.set(true)
+    return state
+  }
   let loadFailed = false
   try {
-    const state = await unwrap(ctx.remote.hemiModelSettings.desktopWelcome())
+    const state = await read()
     if (!state.enabled || state.completed) return
   } catch (_error: unknown) {
     loadFailed = true
   }
   ctx.slots.inject('settings.onboarding', () => ctx.slots.register({
     name: 'settings.onboarding', id: 'hemi-desktop-welcome', order: -200, locale: NS,
-    inject: () => ({ loadFailed, t,
-      reload: () => unwrap(ctx.remote.hemiModelSettings.desktopWelcome()),
-      acknowledge: () => unwrap(ctx.remote.hemiModelSettings.completeDesktopWelcome()),
+    inject: () => ({ hooks: { completed }, loadFailed, t, reload: read,
+      acknowledge: async () => {
+        await unwrap(ctx.remote.hemiModelSettings.completeDesktopWelcome())
+        completed.set(true)
+      },
     }),
   }, DesktopWelcome))
 }

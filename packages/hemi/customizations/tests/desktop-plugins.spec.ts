@@ -10,6 +10,8 @@ import { hemiDesktopPreinstalledBundles, markHemiDesktopBundlesSeeded, seedHemiD
 /** The pinned third-party distributions the dsh CLI package carries in the workspace. */
 const canonicalSources = fileURLToPath(new URL('../../../../apps/cli/third-party', import.meta.url))
 const canonicalDistribution = join(canonicalSources, 'dsh-pocket')
+/** The dsh-pocket version the canonical source distribution records; the runtime fixture installs that same version. */
+const canonicalPocketVersion = (JSON.parse(readFileSync(join(canonicalDistribution, 'upstream.json'), 'utf8')) as { version: string }).version
 
 const roots: string[] = []
 function temporaryRoot(): string {
@@ -334,7 +336,7 @@ describe('stageHemiDesktopPluginSources', () => {
 
   it('stages the CLI-carried dsh-pocket distribution through the default sources root with a verified archive', () => {
     const root = temporaryRoot()
-    runtimePackageFixture(root, '2.13.0')
+    runtimePackageFixture(root, canonicalPocketVersion)
     const carried = join(root, 'node_modules', '@deepseek-ai', 'dsh', 'third-party', 'dsh-pocket')
     mkdirSync(dirname(carried), { recursive: true })
     cpSync(canonicalDistribution, carried, { recursive: true })
@@ -350,14 +352,14 @@ describe('stageHemiDesktopPluginSources', () => {
       source: { bytes: number; sha256: string }
     }
     const archive = readFileSync(join(destination, 'source.tar.gz'))
-    expect(upstream.version).toBe('2.13.0')
+    expect(upstream.version).toBe(canonicalPocketVersion)
     expect(archive.byteLength).toBe(upstream.source.bytes)
     expect(createHash('sha256').update(archive).digest('hex')).toBe(upstream.source.sha256)
   })
 
   it('restages idempotently over an existing distribution copy', () => {
     const root = temporaryRoot()
-    runtimePackageFixture(root, '2.13.0')
+    runtimePackageFixture(root, canonicalPocketVersion)
     stageHemiDesktopPluginSources(root, canonicalSources)
     stageHemiDesktopPluginSources(root, canonicalSources)
     expect(existsSync(join(root, 'third-party', 'dsh-pocket', 'source.tar.gz'))).toBe(true)

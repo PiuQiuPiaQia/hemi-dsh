@@ -655,14 +655,14 @@ importers:
         specifier: ^15.0.0
         version: 15.0.0
       dsh-mnemon:
-        specifier: 0.5.45
-        version: 0.5.45(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(@deepseek-ai/dsh-typert-protocol@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-error@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+        specifier: 0.5.70
+        version: 0.5.70(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       dsh-native-browser:
         specifier: 0.2.4
         version: 0.2.4
       dsh-pocket:
-        specifier: 2.13.0
-        version: 2.13.0(@deepseek-ai/cordis@vendor+cordis)
+        specifier: 2.13.4
+        version: 2.13.4(@deepseek-ai/cordis@vendor+cordis)
       js-yaml:
         specifier: ^4.3.2
         version: 4.3.2
@@ -17248,6 +17248,12 @@ importers:
       '@deepseek-ai/dsh-client-locale':
         specifier: workspace:*
         version: link:../../client/locale
+      '@deepseek-ai/dsh-client-store':
+        specifier: workspace:*
+        version: link:../../client/store
+      '@deepseek-ai/dsh-client-test-runtime':
+        specifier: workspace:*
+        version: link:../../test-support/client-runtime
       '@deepseek-ai/dsh-client-ui-primitives':
         specifier: workspace:*
         version: link:../../client/ui-primitives
@@ -25807,27 +25813,6 @@ packages:
     resolution: {integrity: sha512-QxULHAm7cNu72w97JUNCBFODFaXpbDg+dP8b/oWFAZ2MTRppA3U00Y2L1HqaS4J6yBqxwa/Y3nMBaxVKbB/NsA==}
     engines: {node: '>=20.19.0'}
 
-  '@deepseek-ai/dsh-brand@0.2.3-alpha.4':
-    resolution: {integrity: sha512-eLlNVAegZDPLjMTuDY/txDK9maozHqnjuwO8TMgVvw3lHZSFE5NWJHV6SjTMMTvAO5miAa0GM/QxUfQcLsHb0g==}
-    peerDependencies:
-      '@deepseek-ai/cordis': ~4.2.0-alpha.3
-
-  '@deepseek-ai/dsh-error@0.2.3-alpha.4':
-    resolution: {integrity: sha512-9yQ8vcF3/v18sktMOrrzWVdzcI3p7iaQlrVs4sHzzmN5QuRIobi3Qnz+VmJUugsJ56cI+YobgmoHItvKPoACCw==}
-    peerDependencies:
-      '@deepseek-ai/cordis': ~4.2.0-alpha.3
-
-  '@deepseek-ai/dsh-typert-protocol@0.2.3-alpha.4':
-    resolution: {integrity: sha512-tov0Q1Ay2/KR2cZRKqBs0vLRR9/hfYlhc7Bb5ATXd32LTzRARto7s9j4WVg1kSctUcV110YjX0i3DLIbphxpRQ==}
-    peerDependencies:
-      '@deepseek-ai/cordis': ~4.2.0-alpha.3
-      '@deepseek-ai/dsh-error': 0.2.3-alpha.4
-
-  '@deepseek-ai/dsh-util-values@0.2.3-alpha.4':
-    resolution: {integrity: sha512-nSZaMhzVoKspe/vuE3BCHa+LgvT074YIhgYFK4ZlEGeWQaF6pWBzV4yEFFTyGDiN06syt4lnhDYALKdBEry1WQ==}
-    peerDependencies:
-      '@deepseek-ai/cordis': ~4.2.0-alpha.3
-
   '@deepseek-ai/libreoffice-kit-darwin-arm64@0.2.4':
     resolution: {integrity: sha512-j7ubpGbUrLvQailTkV4c4mwuMweStBsqW//BkIfD65ytW2rLrfRGhzHIO2wcg9Vq4kB+xv2VgQATc+mOVO0DjQ==}
     engines: {node: '>=22.19.0'}
@@ -29968,160 +29953,162 @@ packages:
     resolution: {integrity: sha512-uBq4egWHTcTt33a72vpSG0z3HnPuIl6NqYcTrKEg2azoEyl2hpW0zqlxysq2pK9HlDIHyHyakeYaYnSAwd8bow==}
     engines: {node: '>=12'}
 
-  dsh-mnemon-provider-byterover@0.5.7:
-    resolution: {integrity: sha512-HSo1NbmLLh8PqWaVvsqbqh6Ay0uFmafq1ukCeAsdJ/IuzjUSu5cuKmKdlsoOD8vBhXCwzmnb96UgEb3cZUod0A==}
+  dsh-mnemon-provider-byterover@0.5.12:
+    resolution: {integrity: sha512-8u/bJDxgFN00yndFdT0dFZn9frnyK85wxqD3oh8GqtQwmBKNwD5G9Xlfh8xWSrKicZwiQ/bpaxoEyVd8jOu2Rw==}
     engines: {node: '>=20'}
     peerDependencies:
-      '@deepseek-ai/cordis': ^4.0.1
+      '@deepseek-ai/cordis': ^4.0.1 || >=4.2.0-alpha.1 <5.0.0-0
       dsh-mnemon-source-memory-spaces: ^0.5.1
 
-  dsh-mnemon-provider-hindsight@0.5.7:
-    resolution: {integrity: sha512-sOEThpl56k6DuqSvOrma9ZFMAFmfll/XuUOLZkJ/4nB4M5z/fYvKMTMAmJ2PXUhWPO3KEnOj5m+V5axmrZefbg==}
+  dsh-mnemon-provider-hindsight@0.5.11:
+    resolution: {integrity: sha512-NzCtMf74iImjzU4p3euXa0Y/08SqtXVhtuDg/ltzrdb6PVCuCKQ/I/R5qRF9WnUBpOy1pgNEpETIh/xXJkF21g==}
     engines: {node: '>=20'}
     peerDependencies:
-      '@deepseek-ai/cordis': ^4.0.1
+      '@deepseek-ai/cordis': ^4.0.1 || >=4.2.0-alpha.1 <5.0.0-0
       dsh-mnemon-source-memory-spaces: ^0.5.1
 
-  dsh-mnemon-provider-holographic@0.5.7:
-    resolution: {integrity: sha512-WFzAILBve6zhG1+ZFOxHBNRacMdKyeh3VebfARhQglKRqXYiw4JQAFEFaPwqYx7dZfL6XYySQN/EiLF0idMn9Q==}
+  dsh-mnemon-provider-holographic@0.5.12:
+    resolution: {integrity: sha512-nrZmvOVg2/xCMuarZCdR9DL00r3mysioOGdZh6XiqR/CuzuYhVNd/DN/xQLmSe+3c3uA3QiSG2Uc7UMngY0IZA==}
     engines: {node: '>=20'}
     peerDependencies:
-      '@deepseek-ai/cordis': ^4.0.1
+      '@deepseek-ai/cordis': ^4.0.1 || >=4.2.0-alpha.1 <5.0.0-0
       dsh-mnemon-source-memory-spaces: ^0.5.1
 
-  dsh-mnemon-provider-honcho@0.5.5:
-    resolution: {integrity: sha512-TKtpODsQ6MeLZ1zCgca37s656u9q89M1SimTqSvT6/GCRiqi9A0mAbqAj1uzAMcbTuHOYAr3hFSAQYo55TbcXQ==}
+  dsh-mnemon-provider-honcho@0.5.8:
+    resolution: {integrity: sha512-r/0lkPkBdoeNQhY8HBqZFDksmVwAvsPNl7AzEbZvWEg5/bTCdC1KehaPzaYOUGpPTx+axowLS2scUpUVEjXXAg==}
     engines: {node: '>=20'}
     peerDependencies:
-      '@deepseek-ai/cordis': ^4.0.1
+      '@deepseek-ai/cordis': ^4.0.1 || >=4.2.0-alpha.1 <5.0.0-0
       dsh-mnemon-source-memory-spaces: ^0.5.1
 
-  dsh-mnemon-provider-mem0@0.5.5:
-    resolution: {integrity: sha512-rxCSNx/TTMeaj7BjneMYtQOUjzNFiYB/7rFPZitBzQGdJmzVrm1KVDPZplXvHZaZ2XdQ86yfT1R+Le7NLjvrsQ==}
+  dsh-mnemon-provider-mem0@0.5.8:
+    resolution: {integrity: sha512-IusT76FWpzvQUhThJASDBABquz/a2hHpI46uRDHyCRH4CL8RLTtAAo/FxvGXurLyYaIZ8EOjfkN9L61s35oTBA==}
     engines: {node: '>=20'}
     peerDependencies:
-      '@deepseek-ai/cordis': ^4.0.1
+      '@deepseek-ai/cordis': ^4.0.1 || >=4.2.0-alpha.1 <5.0.0-0
       dsh-mnemon-source-memory-spaces: ^0.5.1
 
-  dsh-mnemon-provider-mnemon-native@0.5.11:
-    resolution: {integrity: sha512-rS/XVk6kd6JWXg+qM2zzm+ycRWQrTg9aBBSn56ZgJbL5y8l1+LTBTPslc1rJ4tWSHwtqYPBjWmeY9IYvRWMLMA==}
+  dsh-mnemon-provider-mnemon-native@0.5.13:
+    resolution: {integrity: sha512-0VZgq4DHR5uM0u3dokGQnF0K7MkIvd8XJMYqK+Klco8gEN4+EbVL3gCVm3X7BDSTRNQijZ47a+pKn06LrD0lqg==}
     engines: {node: '>=20'}
     peerDependencies:
-      '@deepseek-ai/cordis': ^4.0.1
+      '@deepseek-ai/cordis': ^4.0.1 || >=4.2.0-alpha.1 <5.0.0-0
       dsh-mnemon-source-memory-spaces: ^0.5.1
 
-  dsh-mnemon-provider-openviking@0.5.10:
-    resolution: {integrity: sha512-S/e/zdEOHvHcuY7yrQuvAX2OKRXVRLqg+2CJU0ZM0EHT1G6/uscO8PsCbwXAjTcTvCO8fzkzbnC0TmkPXxIObg==}
+  dsh-mnemon-provider-openviking@0.5.14:
+    resolution: {integrity: sha512-pv07cWWOrOHZBc7/GIY9+2ZvuKYhdHMjv4rDaCLkDTteRT52QVlL2OkbzapnQfJG7e5JAsS41aJdAQS86PGECQ==}
     engines: {node: '>=20'}
     peerDependencies:
-      '@deepseek-ai/cordis': ^4.0.1
+      '@deepseek-ai/cordis': ^4.0.1 || >=4.2.0-alpha.1 <5.0.0-0
       dsh-mnemon-source-memory-spaces: ^0.5.1
 
-  dsh-mnemon-provider-retaindb@0.5.6:
-    resolution: {integrity: sha512-NyvMiF3G+WEmEYFyWrI7FhWdQAGYQnPWzLY2/K42ip5eV9ycVvMkeA6igowwvPbvVWuN7zdCFOGPHg+iNYT3Bw==}
+  dsh-mnemon-provider-retaindb@0.5.10:
+    resolution: {integrity: sha512-rv8/zUJ5AyxW3/K1TqUM1YFCKoIF7yBitVc9M+n0rkvQm61TSo/mYsavElGSfAUvmRuYV1sO/J+8cDlbuekPOg==}
     engines: {node: '>=20'}
     peerDependencies:
-      '@deepseek-ai/cordis': ^4.0.1
+      '@deepseek-ai/cordis': ^4.0.1 || >=4.2.0-alpha.1 <5.0.0-0
       dsh-mnemon-source-memory-spaces: ^0.5.1
 
-  dsh-mnemon-provider-supermemory@0.5.5:
-    resolution: {integrity: sha512-IvBpeRV1Gl/gACasyQZ9UmdsJhEoO3frzi2+SrOBqDuMqfus4kgdcadBMFcZJzrtq65h30arIRcSIIB3ZZda+w==}
+  dsh-mnemon-provider-supermemory@0.5.9:
+    resolution: {integrity: sha512-EP8xzC6XmAvAgYVTTej+WYPSZmou+Wa5Fqyr5WGa/8aVXOokELHU405q6HtRnlpfRxJZeA3WIwtO7rG/vzIaiw==}
     engines: {node: '>=20'}
     peerDependencies:
-      '@deepseek-ai/cordis': ^4.0.1
+      '@deepseek-ai/cordis': ^4.0.1 || >=4.2.0-alpha.1 <5.0.0-0
       dsh-mnemon-source-memory-spaces: ^0.5.1
 
-  dsh-mnemon-source-documents@0.6.0:
-    resolution: {integrity: sha512-QMBavZq3GrVW1n/ByDhEaSBjOIGxysf1iXKM1I4KZiFN+TmmSeLDSpLI2vRS0ern2FbZ6hiPaojRX32eFQjuWA==}
+  dsh-mnemon-source-documents@0.6.13:
+    resolution: {integrity: sha512-xRHxr+Yy5FHeg9ekXxgk9PpxL52ASU1Kiz7L4qkGhNMESts1VYRcjFzVaGLJzzmBm+gGx/gUZBaMEXX46EofqA==}
     engines: {node: '>=20'}
     peerDependencies:
-      '@deepseek-ai/cordis': ^4.0.1
+      '@deepseek-ai/cordis': ^4.0.1 || >=4.2.0-alpha.1 <5.0.0-0
       dsh-mnemon: ^0.5.40
-      react: ^18.2.0
+      react: ^18.2.0 || ^19.0.0
     peerDependenciesMeta:
       react:
         optional: true
 
-  dsh-mnemon-source-memory-spaces@0.5.27:
-    resolution: {integrity: sha512-Vha4m0Acu1cwoKMJzeVb4kqiFVjHWYihrkFxMM7ouhWGKBE9+33DjXfWDD0aCi4AT4bNAWere63/8v/at8IwOg==}
+  dsh-mnemon-source-memory-spaces@0.5.41:
+    resolution: {integrity: sha512-3r+bVdSNFdCbtdvX1g41mzELwKA1YUDCPFjs4MCkj7gKKmtmayDQGRFPuIONFbqTHuEh7gskEycgw1iwYbBpZg==}
     engines: {node: '>=20'}
     peerDependencies:
-      '@deepseek-ai/cordis': ^4.0.1
+      '@deepseek-ai/cordis': ^4.0.1 || >=4.2.0-alpha.1 <5.0.0-0
       dsh-mnemon: ^0.5.19
-      react: ^18.2.0
+      react: ^18.2.0 || ^19.0.0
     peerDependenciesMeta:
       react:
         optional: true
 
-  dsh-mnemon-source-runtime@0.5.19:
-    resolution: {integrity: sha512-FcHkcn9v53cwYS5Mp7Nhn2PH6hzV945Ua6PKGXUUlyz96+1bvk/VJkG4UYI/89HEMq7WiwwNE9aJI7sHD5OznA==}
+  dsh-mnemon-source-runtime@0.5.30:
+    resolution: {integrity: sha512-uwF2W0AibMuuR/BZ0aHtniq5qXk7m5tFRKrGledDwv24NJQI1JPeu6FdDdvuOxSVT9LuubEnUvyjLi+TgHTnsw==}
     engines: {node: '>=20'}
     peerDependencies:
-      '@deepseek-ai/cordis': ^4.0.1
+      '@deepseek-ai/cordis': ^4.0.1 || >=4.2.0-alpha.1 <5.0.0-0
       dsh-mnemon: ^0.5.43
-      react: ^18.2.0
+      react: ^18.2.0 || ^19.0.0
     peerDependenciesMeta:
       react:
         optional: true
 
-  dsh-mnemon-source-skills@0.5.12:
-    resolution: {integrity: sha512-0C72TuaVhf+dYvlpLOEW/bH2zG7lOomkkKhkB+BF+GUCc4OoVGHfO4YJkuAqQ4kby5hd6eGxKdYiWQutHRze+g==}
+  dsh-mnemon-source-skills@0.6.3:
+    resolution: {integrity: sha512-ESlmvbQr4h1NsvyVXVMGeY5+wG6hLlOnK+D0dyTWxDVVD6ftC7t6OIzLMekRWsQBmXxPzaSrWi70vHzuSu8DDg==}
     engines: {node: '>=20'}
     peerDependencies:
-      '@deepseek-ai/cordis': ^4.0.1
+      '@deepseek-ai/cordis': ^4.0.1 || >=4.2.0-alpha.1 <5.0.0-0
       dsh-mnemon: ^0.5.37
-      react: ^18.2.0
+      react: ^18.2.0 || ^19.0.0
     peerDependenciesMeta:
       react:
         optional: true
 
-  dsh-mnemon-strategy-auto-capture@0.5.5:
-    resolution: {integrity: sha512-jSCjednHJmDatWavhhDly8dnoNuclImx2H0U0EB8OgMw00xXXL/nWOHQLxKabOJnEykaDdl2EX7rTBX5xTuOJw==}
+  dsh-mnemon-strategy-auto-capture@0.5.10:
+    resolution: {integrity: sha512-GjefXYA/3xqAzX6WQLec7pXs3/3NwyfPteo5qlRqfWkVNZDtfP43WKVjwprzScSTNh6zrGTiFpp2wyzfrBj32g==}
     engines: {node: '>=20'}
     peerDependencies:
-      '@deepseek-ai/cordis': ^4.0.1
+      '@deepseek-ai/cordis': ^4.0.1 || >=4.2.0-alpha.1 <5.0.0-0
       dsh-mnemon: ^0.5.17
 
-  dsh-mnemon-strategy-default-three-tier@0.5.13:
-    resolution: {integrity: sha512-02/CEgd1fKqnD18nwxkiZsWXSmXIAuL/SlPOAioRPrqbB2py6lWhJEsgXZfmaGidwtUfwsyr/t6V04bA2noDPQ==}
+  dsh-mnemon-strategy-default-three-tier@0.5.21:
+    resolution: {integrity: sha512-4D7WfyYuVkBbzxj9ZbQ3QO7K+sMl5cTLXkJMbfzLNvt2bLneGKHDcz96pXYEifryPoohBS9/opwe+0LQ9Y/Wyg==}
     engines: {node: '>=20'}
     peerDependencies:
-      '@deepseek-ai/cordis': ^4.0.1
+      '@deepseek-ai/cordis': ^4.0.1 || >=4.2.0-alpha.1 <5.0.0-0
       dsh-mnemon: ^0.5.43
 
-  dsh-mnemon-strategy-general@0.5.2:
-    resolution: {integrity: sha512-8pbutlZ9Lo4T5MY7rLf6zCbwUzRoDtYLxot/Vsb0KMirHc2Ec/Tckao/OPm9StxtJ71K5RRGexZQve17Yh6ZGA==}
+  dsh-mnemon-strategy-general@0.5.8:
+    resolution: {integrity: sha512-Dzoxy3pjQzF1Lf/b5V4x/WBY7GI5FdKHj+pd7PJ47kIEuYBkXl5uJAJlp/4Yx9keNzsiyNpOzysgYyDNyerzaA==}
     engines: {node: '>=20'}
     peerDependencies:
-      '@deepseek-ai/cordis': ^4.0.1
+      '@deepseek-ai/cordis': ^4.0.1 || >=4.2.0-alpha.1 <5.0.0-0
       dsh-mnemon: ^0.5.43
 
-  dsh-mnemon-strategy-light-context@0.5.6:
-    resolution: {integrity: sha512-rpuIqIiFQpWQEveQehLaO3b1wX1NeAEMUKChZ8NFa4+RwcPAX47t081VgRAWNnw4NgclenAenp9mTAQXOzmmxA==}
+  dsh-mnemon-strategy-light-context@0.5.10:
+    resolution: {integrity: sha512-lYxOwnaVfrJcBZNfA+rh4j79sfIMKUENnuoLGxOK85ugTCAbPnGBNZu8H0FIhW6zbDqtFICSTcnQL+5ISH1T2g==}
     engines: {node: '>=20'}
     peerDependencies:
-      '@deepseek-ai/cordis': ^4.0.1
+      '@deepseek-ai/cordis': ^4.0.1 || >=4.2.0-alpha.1 <5.0.0-0
       dsh-mnemon: ^0.5.17
 
-  dsh-mnemon-strategy-scoped@0.5.5:
-    resolution: {integrity: sha512-HyJRpv4s8DzE9GZm7FnKUhxtwjv0eD9xcsYt5zQUbX1pH0e7jtkqaeozPfPgp0DHvjmv2nOaKOxDLzaw3B01qg==}
+  dsh-mnemon-strategy-scoped@0.5.10:
+    resolution: {integrity: sha512-LFArIfQr7nznxoLTIqoHawp0RQwNBK7i5QM0jmyv3Z80VEmoFJhMQiJr560b3DrItNS8nWZIJXj186joUPlbUw==}
     engines: {node: '>=20'}
     peerDependencies:
-      '@deepseek-ai/cordis': ^4.0.1
+      '@deepseek-ai/cordis': ^4.0.1 || >=4.2.0-alpha.1 <5.0.0-0
       dsh-mnemon: ^0.5.17
 
-  dsh-mnemon@0.5.45:
-    resolution: {integrity: sha512-3wTAzPQG0EVrnpgaejfOTNoMqfHI3hfL374T9PuJZfWyOu71Y+4Ya5w3mzKfURWTXIuFBi7dfIpQpp6mhHfKFg==}
-    engines: {dsh: '>=0.2.0-rc.2 <0.2.1-0 || >=0.2.1-rc.1 <0.3.0-0', node: '>=20'}
+  dsh-mnemon@0.5.70:
+    resolution: {integrity: sha512-kSy7TNpoeU60H6SvIpw5uMdrWYgYEF9m4LzaxjrWhdQwR6Nk74q8Cs0SIo7esTv9PmPnQ9+s907saL2YpMUuBQ==}
+    engines: {dsh: '>=0.2.0-rc.2 <0.2.1-0 || >=0.2.1-rc.1 <0.3.0-0 || >=0.3.0-alpha.1 <0.4.0-0', node: '>=20'}
     hasBin: true
     peerDependencies:
-      '@deepseek-ai/cordis': ^4.0.4
+      '@deepseek-ai/cordis': ^4.0.4 || >=4.2.0-alpha.1 <5.0.0-0
       '@deepseek-ai/dsh-app-boot': '>=0.2.0-rc.2 <0.2.1-0 || >=0.2.1-rc.1 <0.3.0-0'
       '@deepseek-ai/dsh-typert-protocol': '>=0.2.0-rc.2 <0.2.1-0 || >=0.2.1-rc.1 <0.3.0-0'
-      react: ^18.2.0
-      react-dom: ^18.2.0
+      react: ^18.2.0 || ^19.0.0
+      react-dom: ^18.2.0 || ^19.0.0
     peerDependenciesMeta:
       '@deepseek-ai/dsh-app-boot':
+        optional: true
+      '@deepseek-ai/dsh-typert-protocol':
         optional: true
 
   dsh-native-browser@0.2.4:
@@ -30129,8 +30116,8 @@ packages:
     engines: {dsh: '>=0.1.5-rc.1 <0.3.0', node: '>=22.19'}
     hasBin: true
 
-  dsh-pocket@2.13.0:
-    resolution: {integrity: sha512-eHdAB4+QkJFfyBVFPUYUTx7Bpt0KzR7Qf7IHyRHAxjFX/mTFhUnEsMw9GVBHTjtlVQmqX2BeFM3VD493iVAWhg==}
+  dsh-pocket@2.13.4:
+    resolution: {integrity: sha512-taFWWYUKqRzQVEE3L3wALOwGR2OFwK9JH1Ed1YzAJRLBT2ZnUu8kYxxFZLFVJ6bCh4D167gMH6sPj3cahzDZbQ==}
     engines: {node: '>=22'}
     hasBin: true
     peerDependencies:
@@ -31477,15 +31464,6 @@ packages:
   markdown-table@3.0.4:
     resolution: {integrity: sha512-wiYz4+JrLyb/DqW2hkFJxP7Vd7JuTDm77fvbM8VfEQdmSMqcImWeeRbHwZjBjIFki/VaMK2BhFi7oUUZeM5bqw==}
 
-  markdown-to-jsx@7.7.17:
-    resolution: {integrity: sha512-7mG/1feQ0TX5I7YyMZVDgCC/y2I3CiEhIRQIhyov9nGBP5eoVrOXXHuL5ZP8GRfxVZKRiXWJgwXkb9It+nQZfQ==}
-    engines: {node: '>= 10'}
-    peerDependencies:
-      react: '>= 0.14.0'
-    peerDependenciesMeta:
-      react:
-        optional: true
-
   marked-cjk-friendly@0.1.2:
     resolution: {integrity: sha512-GUj8HjiEbur9yhgUo52FBgKizggF1QtT6gVdrYdWW6ZB4lVVjgS3EyyXPyfyRD0V4ghGRPlO7MO80rgSWbm0eA==}
     engines: {node: '>=18'}
@@ -32325,10 +32303,6 @@ packages:
     resolution: {integrity: sha512-BbubeCEyTuQjVMakvJQ/Sxbc93F2pwmbsxONT/ZRrwU7Ua38d8unYTwXpTVLAKJ4BDuH9IGztCjQcd/N/39Dvg==}
     engines: {node: '>=16.0.0'}
 
-  qrcode-terminal@0.12.0:
-    resolution: {integrity: sha512-EXtzRZmC+YGmGlDFbXKxQiMZNwCLEO6BANKXG4iCtSIM0yqc/pappSx3RIKr4r0uh5JsBckOXeKrB3Iz7mdQpQ==}
-    hasBin: true
-
   qrcode.react@4.2.0:
     resolution: {integrity: sha512-QpgqWi8rD9DsS9EP3z7BT+5lY5SFhsqGjpgW5DY/i3mK4M9DTBNz3ErMi8BWYEfI3L0d8GIbGmcdFAS1uIRGjA==}
     peerDependencies:
@@ -32367,11 +32341,6 @@ packages:
   rc@1.2.8:
     resolution: {integrity: sha512-y3bGgqKj3QBdxLbLkomlohkvsA8gdAiUQlSBJnBhfn+BPxg4bc62d8TcBW15wavDfgexCgccckhcZvywyQYPOw==}
     hasBin: true
-
-  react-dom@18.3.1:
-    resolution: {integrity: sha512-5m4nQKp+rZRb09LNH59GM4BxTh9251/ylbKIbpe7TpGxfJ+9kv6BLkLBXIjjspbgbnIBNqlI23tRnTWT0snUIw==}
-    peerDependencies:
-      react: ^18.3.1
 
   react-dom@19.3.1:
     resolution: {integrity: sha512-Y0bARz53lhEC1NMCASs0/j+faB/zqt3R8hpvg1e8+61ZVJ4UL0UdC4cBbXfZMcIuhrfgeILTLe+ZeBCavQPtKQ==}
@@ -32579,9 +32548,6 @@ packages:
   saxes@6.0.0:
     resolution: {integrity: sha512-xAg7SOnEhrm5zI3puOOKyy1OMcMlIJZYNJY7xLBwSze0UjhPLnWfj2GF2EpT0jmzaJKIWKHLsaSSajf35bcYnA==}
     engines: {node: '>=v12.22.7'}
-
-  scheduler@0.23.2:
-    resolution: {integrity: sha512-UOShsPwz7NrMUqhR6t0hWjFduvOzbtv7toDH1/hIrfRNIDBnnBWd0CwJTGvTpngVlmwGCdP9/Zl/tVrDqcuYzQ==}
 
   scheduler@0.28.0:
     resolution: {integrity: sha512-juorfCmIkIw8tT+p5BXSm6PJjQF/ycEYmKyzURCIt/RaZIhL+PulbQ9Yu2z1HdOJDdqDTlxA1+xKBmHXJsczAw==}
@@ -34280,26 +34246,6 @@ snapshots:
       css-tree: 3.2.1
 
   '@csstools/css-tokenizer@4.0.0': {}
-
-  '@deepseek-ai/dsh-brand@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)':
-    dependencies:
-      '@deepseek-ai/cordis': link:vendor/cordis
-
-  '@deepseek-ai/dsh-error@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)':
-    dependencies:
-      '@deepseek-ai/cordis': link:vendor/cordis
-
-  '@deepseek-ai/dsh-typert-protocol@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-error@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis))':
-    dependencies:
-      '@deepseek-ai/cordis': link:vendor/cordis
-      '@deepseek-ai/dsh-brand': 0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)
-      '@deepseek-ai/dsh-error': 0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)
-      '@deepseek-ai/dsh-util-values': 0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)
-      zod: 4.6.6
-
-  '@deepseek-ai/dsh-util-values@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)':
-    dependencies:
-      '@deepseek-ai/cordis': link:vendor/cordis
 
   '@deepseek-ai/libreoffice-kit-darwin-arm64@0.2.4':
     optional: true
@@ -38015,137 +37961,134 @@ snapshots:
 
   dotenv@16.6.1: {}
 
-  dsh-mnemon-provider-byterover@0.5.7(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon-source-memory-spaces@0.5.27(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon@0.5.45(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(@deepseek-ai/dsh-typert-protocol@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-error@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)))(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)):
+  dsh-mnemon-provider-byterover@0.5.12(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon-source-memory-spaces@0.5.41(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon@0.5.70(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)):
     dependencies:
       '@deepseek-ai/cordis': link:vendor/cordis
-      dsh-mnemon-source-memory-spaces: 0.5.27(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon@0.5.45(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(@deepseek-ai/dsh-typert-protocol@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-error@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)))(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)
+      dsh-mnemon-source-memory-spaces: 0.5.41(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon@0.5.70(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
 
-  dsh-mnemon-provider-hindsight@0.5.7(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon-source-memory-spaces@0.5.27(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon@0.5.45(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(@deepseek-ai/dsh-typert-protocol@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-error@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)))(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)):
+  dsh-mnemon-provider-hindsight@0.5.11(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon-source-memory-spaces@0.5.41(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon@0.5.70(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)):
     dependencies:
       '@deepseek-ai/cordis': link:vendor/cordis
-      dsh-mnemon-source-memory-spaces: 0.5.27(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon@0.5.45(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(@deepseek-ai/dsh-typert-protocol@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-error@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)))(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)
+      dsh-mnemon-source-memory-spaces: 0.5.41(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon@0.5.70(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
 
-  dsh-mnemon-provider-holographic@0.5.7(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon-source-memory-spaces@0.5.27(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon@0.5.45(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(@deepseek-ai/dsh-typert-protocol@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-error@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)))(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)):
+  dsh-mnemon-provider-holographic@0.5.12(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon-source-memory-spaces@0.5.41(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon@0.5.70(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)):
     dependencies:
       '@deepseek-ai/cordis': link:vendor/cordis
-      dsh-mnemon-source-memory-spaces: 0.5.27(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon@0.5.45(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(@deepseek-ai/dsh-typert-protocol@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-error@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)))(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)
+      dsh-mnemon-source-memory-spaces: 0.5.41(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon@0.5.70(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
 
-  dsh-mnemon-provider-honcho@0.5.5(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon-source-memory-spaces@0.5.27(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon@0.5.45(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(@deepseek-ai/dsh-typert-protocol@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-error@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)))(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)):
+  dsh-mnemon-provider-honcho@0.5.8(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon-source-memory-spaces@0.5.41(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon@0.5.70(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)):
     dependencies:
       '@deepseek-ai/cordis': link:vendor/cordis
-      dsh-mnemon-source-memory-spaces: 0.5.27(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon@0.5.45(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(@deepseek-ai/dsh-typert-protocol@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-error@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)))(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)
+      dsh-mnemon-source-memory-spaces: 0.5.41(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon@0.5.70(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
 
-  dsh-mnemon-provider-mem0@0.5.5(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon-source-memory-spaces@0.5.27(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon@0.5.45(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(@deepseek-ai/dsh-typert-protocol@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-error@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)))(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)):
+  dsh-mnemon-provider-mem0@0.5.8(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon-source-memory-spaces@0.5.41(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon@0.5.70(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)):
     dependencies:
       '@deepseek-ai/cordis': link:vendor/cordis
-      dsh-mnemon-source-memory-spaces: 0.5.27(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon@0.5.45(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(@deepseek-ai/dsh-typert-protocol@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-error@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)))(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)
+      dsh-mnemon-source-memory-spaces: 0.5.41(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon@0.5.70(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
 
-  dsh-mnemon-provider-mnemon-native@0.5.11(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon-source-memory-spaces@0.5.27(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon@0.5.45(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(@deepseek-ai/dsh-typert-protocol@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-error@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)))(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)):
+  dsh-mnemon-provider-mnemon-native@0.5.13(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon-source-memory-spaces@0.5.41(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon@0.5.70(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)):
     dependencies:
       '@deepseek-ai/cordis': link:vendor/cordis
-      dsh-mnemon-source-memory-spaces: 0.5.27(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon@0.5.45(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(@deepseek-ai/dsh-typert-protocol@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-error@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)))(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)
+      dsh-mnemon-source-memory-spaces: 0.5.41(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon@0.5.70(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
 
-  dsh-mnemon-provider-openviking@0.5.10(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon-source-memory-spaces@0.5.27(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon@0.5.45(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(@deepseek-ai/dsh-typert-protocol@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-error@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)))(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)):
+  dsh-mnemon-provider-openviking@0.5.14(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon-source-memory-spaces@0.5.41(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon@0.5.70(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)):
     dependencies:
       '@deepseek-ai/cordis': link:vendor/cordis
-      dsh-mnemon-source-memory-spaces: 0.5.27(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon@0.5.45(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(@deepseek-ai/dsh-typert-protocol@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-error@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)))(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)
+      dsh-mnemon-source-memory-spaces: 0.5.41(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon@0.5.70(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
 
-  dsh-mnemon-provider-retaindb@0.5.6(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon-source-memory-spaces@0.5.27(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon@0.5.45(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(@deepseek-ai/dsh-typert-protocol@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-error@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)))(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)):
+  dsh-mnemon-provider-retaindb@0.5.10(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon-source-memory-spaces@0.5.41(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon@0.5.70(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)):
     dependencies:
       '@deepseek-ai/cordis': link:vendor/cordis
-      dsh-mnemon-source-memory-spaces: 0.5.27(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon@0.5.45(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(@deepseek-ai/dsh-typert-protocol@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-error@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)))(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)
+      dsh-mnemon-source-memory-spaces: 0.5.41(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon@0.5.70(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
 
-  dsh-mnemon-provider-supermemory@0.5.5(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon-source-memory-spaces@0.5.27(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon@0.5.45(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(@deepseek-ai/dsh-typert-protocol@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-error@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)))(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)):
+  dsh-mnemon-provider-supermemory@0.5.9(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon-source-memory-spaces@0.5.41(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon@0.5.70(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)):
     dependencies:
       '@deepseek-ai/cordis': link:vendor/cordis
-      dsh-mnemon-source-memory-spaces: 0.5.27(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon@0.5.45(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(@deepseek-ai/dsh-typert-protocol@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-error@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)))(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)
+      dsh-mnemon-source-memory-spaces: 0.5.41(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon@0.5.70(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
 
-  dsh-mnemon-source-documents@0.6.0(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon@0.5.45(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(@deepseek-ai/dsh-typert-protocol@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-error@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)))(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1):
+  dsh-mnemon-source-documents@0.6.13(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon@0.5.70(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1):
     dependencies:
       '@deepseek-ai/cordis': link:vendor/cordis
       '@deepseek-ai/schemastery': link:vendor/schemastery
-      dsh-mnemon: 0.5.45(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(@deepseek-ai/dsh-typert-protocol@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-error@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
-      markdown-to-jsx: 7.7.17(react@18.3.1)
+      dsh-mnemon: 0.5.70(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
     optionalDependencies:
-      react: 18.3.1
+      react: 19.3.1
 
-  dsh-mnemon-source-memory-spaces@0.5.27(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon@0.5.45(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(@deepseek-ai/dsh-typert-protocol@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-error@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)))(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1):
+  dsh-mnemon-source-memory-spaces@0.5.41(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon@0.5.70(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1):
     dependencies:
       '@deepseek-ai/cordis': link:vendor/cordis
       '@deepseek-ai/schemastery': link:vendor/schemastery
-      dsh-mnemon: 0.5.45(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(@deepseek-ai/dsh-typert-protocol@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-error@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      dsh-mnemon: 0.5.70(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
     optionalDependencies:
-      react: 18.3.1
+      react: 19.3.1
 
-  dsh-mnemon-source-runtime@0.5.19(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon@0.5.45(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(@deepseek-ai/dsh-typert-protocol@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-error@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)))(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1):
+  dsh-mnemon-source-runtime@0.5.30(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon@0.5.70(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1):
     dependencies:
       '@deepseek-ai/cordis': link:vendor/cordis
       '@deepseek-ai/schemastery': link:vendor/schemastery
-      dsh-mnemon: 0.5.45(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(@deepseek-ai/dsh-typert-protocol@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-error@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      dsh-mnemon: 0.5.70(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
     optionalDependencies:
-      react: 18.3.1
+      react: 19.3.1
 
-  dsh-mnemon-source-skills@0.5.12(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon@0.5.45(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(@deepseek-ai/dsh-typert-protocol@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-error@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)))(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1):
+  dsh-mnemon-source-skills@0.6.3(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon@0.5.70(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1):
     dependencies:
       '@deepseek-ai/cordis': link:vendor/cordis
-      dsh-mnemon: 0.5.45(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(@deepseek-ai/dsh-typert-protocol@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-error@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
-      markdown-to-jsx: 7.7.17(react@18.3.1)
+      dsh-mnemon: 0.5.70(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       yaml: 2.9.0
     optionalDependencies:
-      react: 18.3.1
+      react: 19.3.1
 
-  dsh-mnemon-strategy-auto-capture@0.5.5(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon@0.5.45(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(@deepseek-ai/dsh-typert-protocol@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-error@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)):
+  dsh-mnemon-strategy-auto-capture@0.5.10(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon@0.5.70(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)):
     dependencies:
       '@deepseek-ai/cordis': link:vendor/cordis
-      dsh-mnemon: 0.5.45(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(@deepseek-ai/dsh-typert-protocol@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-error@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      dsh-mnemon: 0.5.70(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
 
-  dsh-mnemon-strategy-default-three-tier@0.5.13(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon@0.5.45(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(@deepseek-ai/dsh-typert-protocol@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-error@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)):
+  dsh-mnemon-strategy-default-three-tier@0.5.21(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon@0.5.70(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)):
     dependencies:
       '@deepseek-ai/cordis': link:vendor/cordis
-      dsh-mnemon: 0.5.45(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(@deepseek-ai/dsh-typert-protocol@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-error@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      dsh-mnemon: 0.5.70(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
 
-  dsh-mnemon-strategy-general@0.5.2(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon@0.5.45(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(@deepseek-ai/dsh-typert-protocol@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-error@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)):
+  dsh-mnemon-strategy-general@0.5.8(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon@0.5.70(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)):
     dependencies:
       '@deepseek-ai/cordis': link:vendor/cordis
-      dsh-mnemon: 0.5.45(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(@deepseek-ai/dsh-typert-protocol@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-error@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      dsh-mnemon: 0.5.70(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
 
-  dsh-mnemon-strategy-light-context@0.5.6(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon@0.5.45(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(@deepseek-ai/dsh-typert-protocol@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-error@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)):
+  dsh-mnemon-strategy-light-context@0.5.10(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon@0.5.70(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)):
     dependencies:
       '@deepseek-ai/cordis': link:vendor/cordis
-      dsh-mnemon: 0.5.45(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(@deepseek-ai/dsh-typert-protocol@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-error@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      dsh-mnemon: 0.5.70(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
 
-  dsh-mnemon-strategy-scoped@0.5.5(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon@0.5.45(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(@deepseek-ai/dsh-typert-protocol@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-error@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)):
+  dsh-mnemon-strategy-scoped@0.5.10(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon@0.5.70(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)):
     dependencies:
       '@deepseek-ai/cordis': link:vendor/cordis
-      dsh-mnemon: 0.5.45(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(@deepseek-ai/dsh-typert-protocol@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-error@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      dsh-mnemon: 0.5.70(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
 
-  dsh-mnemon@0.5.45(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(@deepseek-ai/dsh-typert-protocol@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-error@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)))(react-dom@18.3.1(react@18.3.1))(react@18.3.1):
+  dsh-mnemon@0.5.70(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
     dependencies:
       '@deepseek-ai/cordis': link:vendor/cordis
       '@deepseek-ai/cosmokit': link:vendor/cosmokit
-      '@deepseek-ai/dsh-typert-protocol': 0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-error@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis))
       '@deepseek-ai/schemastery': link:vendor/schemastery
-      dsh-mnemon-provider-byterover: 0.5.7(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon-source-memory-spaces@0.5.27(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon@0.5.45(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(@deepseek-ai/dsh-typert-protocol@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-error@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)))(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1))
-      dsh-mnemon-provider-hindsight: 0.5.7(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon-source-memory-spaces@0.5.27(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon@0.5.45(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(@deepseek-ai/dsh-typert-protocol@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-error@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)))(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1))
-      dsh-mnemon-provider-holographic: 0.5.7(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon-source-memory-spaces@0.5.27(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon@0.5.45(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(@deepseek-ai/dsh-typert-protocol@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-error@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)))(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1))
-      dsh-mnemon-provider-honcho: 0.5.5(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon-source-memory-spaces@0.5.27(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon@0.5.45(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(@deepseek-ai/dsh-typert-protocol@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-error@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)))(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1))
-      dsh-mnemon-provider-mem0: 0.5.5(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon-source-memory-spaces@0.5.27(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon@0.5.45(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(@deepseek-ai/dsh-typert-protocol@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-error@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)))(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1))
-      dsh-mnemon-provider-mnemon-native: 0.5.11(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon-source-memory-spaces@0.5.27(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon@0.5.45(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(@deepseek-ai/dsh-typert-protocol@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-error@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)))(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1))
-      dsh-mnemon-provider-openviking: 0.5.10(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon-source-memory-spaces@0.5.27(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon@0.5.45(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(@deepseek-ai/dsh-typert-protocol@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-error@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)))(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1))
-      dsh-mnemon-provider-retaindb: 0.5.6(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon-source-memory-spaces@0.5.27(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon@0.5.45(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(@deepseek-ai/dsh-typert-protocol@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-error@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)))(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1))
-      dsh-mnemon-provider-supermemory: 0.5.5(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon-source-memory-spaces@0.5.27(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon@0.5.45(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(@deepseek-ai/dsh-typert-protocol@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-error@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)))(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1))
-      dsh-mnemon-source-documents: 0.6.0(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon@0.5.45(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(@deepseek-ai/dsh-typert-protocol@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-error@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)))(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)
-      dsh-mnemon-source-memory-spaces: 0.5.27(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon@0.5.45(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(@deepseek-ai/dsh-typert-protocol@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-error@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)))(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)
-      dsh-mnemon-source-runtime: 0.5.19(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon@0.5.45(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(@deepseek-ai/dsh-typert-protocol@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-error@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)))(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)
-      dsh-mnemon-source-skills: 0.5.12(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon@0.5.45(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(@deepseek-ai/dsh-typert-protocol@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-error@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)))(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)
-      dsh-mnemon-strategy-auto-capture: 0.5.5(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon@0.5.45(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(@deepseek-ai/dsh-typert-protocol@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-error@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)))(react-dom@18.3.1(react@18.3.1))(react@18.3.1))
-      dsh-mnemon-strategy-default-three-tier: 0.5.13(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon@0.5.45(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(@deepseek-ai/dsh-typert-protocol@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-error@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)))(react-dom@18.3.1(react@18.3.1))(react@18.3.1))
-      dsh-mnemon-strategy-general: 0.5.2(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon@0.5.45(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(@deepseek-ai/dsh-typert-protocol@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-error@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)))(react-dom@18.3.1(react@18.3.1))(react@18.3.1))
-      dsh-mnemon-strategy-light-context: 0.5.6(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon@0.5.45(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(@deepseek-ai/dsh-typert-protocol@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-error@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)))(react-dom@18.3.1(react@18.3.1))(react@18.3.1))
-      dsh-mnemon-strategy-scoped: 0.5.5(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon@0.5.45(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(@deepseek-ai/dsh-typert-protocol@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-error@0.2.3-alpha.4(@deepseek-ai/cordis@vendor+cordis)))(react-dom@18.3.1(react@18.3.1))(react@18.3.1))
+      dsh-mnemon-provider-byterover: 0.5.12(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon-source-memory-spaces@0.5.41(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon@0.5.70(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1))
+      dsh-mnemon-provider-hindsight: 0.5.11(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon-source-memory-spaces@0.5.41(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon@0.5.70(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1))
+      dsh-mnemon-provider-holographic: 0.5.12(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon-source-memory-spaces@0.5.41(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon@0.5.70(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1))
+      dsh-mnemon-provider-honcho: 0.5.8(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon-source-memory-spaces@0.5.41(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon@0.5.70(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1))
+      dsh-mnemon-provider-mem0: 0.5.8(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon-source-memory-spaces@0.5.41(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon@0.5.70(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1))
+      dsh-mnemon-provider-mnemon-native: 0.5.13(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon-source-memory-spaces@0.5.41(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon@0.5.70(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1))
+      dsh-mnemon-provider-openviking: 0.5.14(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon-source-memory-spaces@0.5.41(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon@0.5.70(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1))
+      dsh-mnemon-provider-retaindb: 0.5.10(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon-source-memory-spaces@0.5.41(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon@0.5.70(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1))
+      dsh-mnemon-provider-supermemory: 0.5.9(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon-source-memory-spaces@0.5.41(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon@0.5.70(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1))
+      dsh-mnemon-source-documents: 0.6.13(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon@0.5.70(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
+      dsh-mnemon-source-memory-spaces: 0.5.41(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon@0.5.70(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
+      dsh-mnemon-source-runtime: 0.5.30(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon@0.5.70(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
+      dsh-mnemon-source-skills: 0.6.3(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon@0.5.70(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
+      dsh-mnemon-strategy-auto-capture: 0.5.10(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon@0.5.70(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))
+      dsh-mnemon-strategy-default-three-tier: 0.5.21(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon@0.5.70(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))
+      dsh-mnemon-strategy-general: 0.5.8(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon@0.5.70(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))
+      dsh-mnemon-strategy-light-context: 0.5.10(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon@0.5.70(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))
+      dsh-mnemon-strategy-scoped: 0.5.10(@deepseek-ai/cordis@vendor+cordis)(dsh-mnemon@0.5.70(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-app-boot@packages+boot+app-boot)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))
       fflate: 0.8.3
-      react: 18.3.1
-      react-dom: 18.3.1(react@18.3.1)
+      react: 19.3.1
+      react-dom: 19.3.1(react@19.3.1)
       yaml: 2.9.0
       zod: 4.6.6
     optionalDependencies:
@@ -38153,11 +38096,10 @@ snapshots:
 
   dsh-native-browser@0.2.4: {}
 
-  dsh-pocket@2.13.0(@deepseek-ai/cordis@vendor+cordis):
+  dsh-pocket@2.13.4(@deepseek-ai/cordis@vendor+cordis):
     dependencies:
       '@deepseek-ai/cordis': link:vendor/cordis
       qrcode: 1.5.4
-      qrcode-terminal: 0.12.0
 
   dts-resolver@3.0.0(oxc-resolver@11.20.0):
     optionalDependencies:
@@ -39712,6 +39654,7 @@ snapshots:
   loose-envify@1.4.0:
     dependencies:
       js-tokens: 4.0.0
+    optional: true
 
   lovely-mermaid@0.3.3: {}
 
@@ -39744,10 +39687,6 @@ snapshots:
   mark.js@8.11.1: {}
 
   markdown-table@3.0.4: {}
-
-  markdown-to-jsx@7.7.17(react@18.3.1):
-    optionalDependencies:
-      react: 18.3.1
 
   marked-cjk-friendly@0.1.2(marked@18.0.11):
     dependencies:
@@ -40739,8 +40678,6 @@ snapshots:
 
   pvutils@1.2.0: {}
 
-  qrcode-terminal@0.12.0: {}
-
   qrcode.react@4.2.0(react@19.3.1):
     dependencies:
       react: 19.3.1
@@ -40780,12 +40717,6 @@ snapshots:
       minimist: 1.2.8
       strip-json-comments: 2.0.1
 
-  react-dom@18.3.1(react@18.3.1):
-    dependencies:
-      loose-envify: 1.4.0
-      react: 18.3.1
-      scheduler: 0.23.2
-
   react-dom@19.3.1(react@19.3.1):
     dependencies:
       react: 19.3.1
@@ -40796,6 +40727,7 @@ snapshots:
   react@18.3.1:
     dependencies:
       loose-envify: 1.4.0
+    optional: true
 
   react@19.3.1: {}
 
@@ -41052,10 +40984,6 @@ snapshots:
   saxes@6.0.0:
     dependencies:
       xmlchars: 2.2.0
-
-  scheduler@0.23.2:
-    dependencies:
-      loose-envify: 1.4.0
 
   scheduler@0.28.0: {}
 

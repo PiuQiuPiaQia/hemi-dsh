@@ -11,7 +11,7 @@
 
 当前归属与合并核对以本节为准；下方日期条目保留实施记录。
 
-原版 `dsh-pocket`、`dsh-mnemon` 和 `dsh-native-browser` 的预装归 [Hemi profile 适配器](packages/hemi/customizations/release/desktop-plugins.mjs)。[CLI 解析清单](apps/cli/package.json)使用固定 npm 依赖，让生产闭包随包携带原版，并让既有插件管理器正确识别安装归属；其他 profile 只携带、不自动启用。[Desktop profile 准备](apps/desktop/src/project-manager.ts)在现有锁内一次性选择 bundle，标记与选择同一原子写入，已有配置和停用决定保留。上游初始化没有 Hemi 默认项迁移入口，因此保留该窄接入；恢复不会重新开启插件。[插件页](packages/client/ui-plugin-manager/src/client/PluginManagerPage.tsx)只补通用 installation 来源的可见性，使预装第三方包关闭后仍可管理，不改变官方分类、卸载或更新权限。[CLI 发布清单](apps/cli/package.json)将 [Pocket 原始许可证及完整对应源码](apps/cli/third-party/dsh-pocket/README.zh.md)随 npm 包携带，覆盖 Desktop 和 SDK 的共同分发闭包；[桌面打包](apps/desktop/scripts/prepare-dsh.ts)在完整性封存前另行镜像到运行时顶层，通知检查仅允许 dsh-pocket 的 GPL-2.0 精确组合。浏览器插件沿用原版连接向导，不在启动时配置 Chrome；[Desktop profile 测试](apps/desktop/tests/project-manager.spec.ts)覆盖从两个预装项升级及保留手动安装的启停选择，[Web 回放](apps/web/tests/hemi-preinstalled-plugins.e2e.ts)核对浏览器侧栏入口和预装开关。合并上游时核对一次性默认选择、用户关闭与恢复、安装包闭包及源码版本／摘要，不能改成启动联网安装或复制上游业务源码。
+原版 `dsh-pocket`、`dsh-mnemon` 和 `dsh-native-browser` 的预装归 [Hemi profile 适配器](packages/hemi/customizations/release/desktop-plugins.mjs)。[CLI 解析清单](apps/cli/package.json)使用固定 npm 依赖，让生产闭包随包携带原版，并让既有插件管理器正确识别安装归属；其他 profile 只携带、不自动启用。[Desktop profile 准备](apps/desktop/src/project-manager.ts)在现有锁内一次性选择 bundle，标记与选择同一原子写入，已有配置和停用决定保留。上游初始化没有 Hemi 默认项迁移入口，因此保留该窄接入；恢复不会重新开启插件。[插件页](packages/client/ui-plugin-manager/src/client/PluginManagerPage.tsx)只补通用 installation 来源的可见性，使预装第三方包关闭后仍可管理，不改变官方分类、卸载或更新权限。[CLI 发布清单](apps/cli/package.json)将 [Pocket 原始许可证及完整对应源码](apps/cli/third-party/dsh-pocket/README.zh.md)随 npm 包携带，覆盖 Desktop 和 SDK 的共同分发闭包；[桌面打包](apps/desktop/scripts/prepare-dsh.ts)在完整性封存前另行镜像到运行时顶层，通知检查仅允许 dsh-pocket 的 GPL-2.0 精确组合。浏览器插件沿用原版连接向导，不在启动时配置 Chrome；[Desktop profile 测试](apps/desktop/tests/project-manager.spec.ts)覆盖从两个预装项升级及保留手动安装的启停选择，[Web 回放](apps/web/tests/hemi-preinstalled-plugins.e2e.ts)核对浏览器侧栏入口和预装开关，并要求预装 dsh-mnemon 的全部启用条目到达 `active`。安装优先于 profile 本地副本，因此固定版本与运行时不兼容时，用户自行安装的新版不会生效；合并上游时核对一次性默认选择、用户关闭与恢复、安装包闭包及源码版本／摘要，并重新评估固定版本对当前 Cordis 的兼容性，不能改成启动联网安装或复制上游业务源码。
 
 [共享 Client 构建预设](packages/client/tsdown.client.ts)在 source face 从实际存在的 index.ts／index.tsx 选择入口，artifact face 继续使用已编译 JavaScript。两个 Hemi 模型界面的入口包含 JSX，而原预设只认识 index.ts，导致真实许可证依赖披露无法读取它们；修复不增加独立入口配置。验证由 [TSX 与缺失入口回归](scripts/client-bundle-purity.spec.ts)、[浏览器依赖分析](scripts/browser-bundled-externals.spec.ts)和实际通知再生成覆盖。合并上游时优先采用等价 source-entry 支持，保留构建面分离。
 
@@ -407,3 +407,28 @@ Hemi 侧栏名称由皮肤插件展示为 Hemi 与黑底白字 `dsh` 标签，�
 - 行为：新授权打开 Z.ai 中国区登录页，账号须已关联套餐所属的 BigModel 账号；已有 GLM 授权、项目令牌续签和型号选择不变，不要求重新登录。新增的拒绝路径抛出 `LlmError`（`AUTH`）和受控消息，不含上游正文或凭据。请求签名、路由和计费未改。
 - 验证：`bigmodel-login.spec.ts` 新增 12 项（`zai_cn` 初始化与轮询、只把关联 JWT 发往 BigModel、五类不可信授权地址、缺关联或缺 ZCode 身份、服务端时钟下已过期、取消后到达的 `ready`、旧格式凭据续签后登录引用不变）；`hemi-model-access.e2e.ts` 新增真实 Loader 回放，核对授权链接先于令牌签发发布，合成上游夹具同步为 `zai_cn`。model-access 全包 252 项通过；合并两批改动后的工作区上 384 项单测、`build` 11 项、`doc-sync` 43 项通过，变更文件 `oxlint` 通过。真实链路：官方初始化返回 HTTP 200 且授权地址被接受；开发版桌面用真实账号完成授权并成功调用 GLM-5.4。未改动账号的型号选择。
 - 合并上游时核对：本条不涉及上游文件。官方调整 `zai_cn` 的授权站、回调地址或 `ready` 响应字段时对照本条；旧 `bigmodel` 登录停用后，已存授权仍靠 `refresh` 里的账号授权续签，该授权失效时按本条重新授权。
+
+## 2026-12-16 · 完成的 Desktop 引导不再因新会话重现
+
+- `packages/hemi/model-settings-ui` 的 `hemi-desktop-welcome` 步骤在注册闭包内持有完成标记（`createSnapshotStore`），`acknowledge` 与 `reload` 得知 Host 已记录完成时发布它；组件每次挂载读取标记，已记录就让出且不渲染，每次挂载只让出一次。
+- 背景：引导步骤原先只在注册时读取一次持久化完成标记。上游 `settings.onboarding` 协调器把步骤完成记录放在内存状态里，并在主会话离开空白态时清空；步骤只要被挂载就渲染整页。新安装后的首次运行里，「进入工作区 → 发送首条消息 → 新建会话」会再次全屏显示引导，重启后症状才消失。
+- 行为：引导只在完成标记未记录时显示。注册时读到已完成或已关闭时仍不注册该步骤；加载与保存失败的既有重试路径不变。没有新增上游扩展或持久化字段。
+- 验证：`desktop-welcome.client.spec.ts` 新增 3 项（挂载时已记录、挂载后被记录、重试读到已关闭），其中前两项在未修复源码上失败；[Desktop 首启回放](apps/web/tests/hemi-desktop-startup.e2e.ts)新增同一真实组合场景，修复前失败、修复后通过并重复 5 次稳定。
+- 合并上游时核对：协调器挂载步骤的时机与步骤自行判定就绪的约定；上游提供等价的步骤级持久完成状态后移除本地标记。
+
+## 2026-12-16 · 预装 dsh-mnemon 升级到 0.5.70 以兼容当前 Cordis
+
+- `apps/cli/package.json` 把固定的 `dsh-mnemon` 从 0.5.45 升到发布当日的最新版 0.5.70（含修复的首个版本为 0.5.48，卫星包自 0.5.69 起未变）。新版不再把 React 18 拖入运行时，依赖闭包统一到 React 19。`pnpm-workspace.yaml` 的 `minimumReleaseAgeExclude` 按原版 dsh-pocket 的先例豁免该精确版本，否则发布时长窗口会拒绝安装。
+- 背景：内置的 Cordis 4.2 把根上下文改为 Symbol 键（`ctx[Context.root]`），字符串属性 `ctx.root` 在代理上抛出 `cannot get property "root" without inject`。0.5.45 的 `apply()` 首句即 `ctx.root ?? ctx`，核心条目激活失败，全部 source 与 strategy 子条目停在 `pending`。安装闭包优先于 profile 本地副本，用户 profile 里自行安装的 0.5.47 同样早于修复且被遮蔽，重新启用只会得到 `operation-error`。
+- 行为：预装 dsh-mnemon 的启用条目全部到达 `active`；插件卡片标题随上游 `locale/zh.json` 由「可组合记忆 (dsh-mnemon)」改为「DSH Mnemon」，描述不变。
+- 验证：[预装插件回放](apps/web/tests/hemi-preinstalled-plugins.e2e.ts)新增「dsh-mnemon 及卫星条目须为 `active`」断言，在 0.5.45 上以 `failed` 与上述诊断失败、在 0.5.70 上通过；同文件修正过时的 `updatable` 断言。`apps/desktop/tests/project-manager.spec.ts` 的预装版本改为读取 CLI 清单，清单缺项时显式报错。`pnpm install --frozen-lockfile`、包依赖校验、类型检查与定向 lint 通过。
+- 一并修正的测试设施：`apps/web/tests/scaffold.ts` 的进程 overlay 文件跟随被测 profile 目录（原先固定写到 `profiles/scaffold`，使用 `profile.name = 'desktop'` 的场景启动即 `ENOENT`）；`apps/web/tests/support.ts` 的 `connectFreshWorkspace` 与 `connectFreshWorkspaceZh` 兼容「添加工作区」先弹菜单的 Desktop 组合，移除 Browser 场景里为此手工建目录的变通。`hemi-feedback-visibility.e2e.ts` 因此首次能够启动并通过。
+- 合并上游时核对：上游 dsh-mnemon 的 `engines.dsh` 与 peer 范围、卫星包版本闭包、插件卡片文案快照；工作区选择器「添加工作区」的菜单结构变化时同步上述 helper。
+
+## 2026-12-17 · 预装 dsh-pocket 升级到 2.13.4 并更新对应源码归档
+
+- `apps/cli/package.json` 把固定的 `dsh-pocket` 从 2.13.0 升到最新版 2.13.4。`apps/cli/third-party/dsh-pocket/` 的 `source.tar.gz` 换成上游提交 `28b910e` 的完整归档（npm 元数据的 `gitHead` 与上游 `v2.13.4` 标签指向同一提交），`upstream.json` 同步记录版本、提交、字节数、sha256 与 npm 完整性值；归档内 `LICENSE` 与现有文件逐字节相同。新版去掉了 `qrcode-terminal` 依赖，其余依赖与 bundle 声明不变。
+- 背景：运行时准备要求已安装的 dsh-pocket 版本与随包 GPL 源码归档记录的版本完全相等（`stageHemiDesktopPluginSources`），只升版本号会让打包失败。
+- 决定：预装包继续精确固定版本，不改为版本范围。`desktop-plugins.spec.ts` 要求每个预装包都是精确版本；桌面打包按清单重新解析，版本范围会让安装包带上未经本仓库测试的版本，dsh-pocket 还会因上游新补丁与源码归档失配。
+- 验证：`desktop-plugins.spec.ts` 与 `project-manager.spec.ts` 通过，前者夹具的 Pocket 版本改为读取归档记录；`hemi-preinstalled-plugins.e2e.ts` 两项通过，卡片文案快照未变；`pnpm install --frozen-lockfile`、`verify-third-party-notices`、类型检查与定向 lint 通过。`pnpm-workspace.yaml` 的 `minimumReleaseAgeExclude` 豁免 `dsh-pocket@2.13.4` 与 `dsh-mnemon@0.5.70` 两个精确版本（pnpm 11 内置 24 小时发布时长窗口）。
+- 合并上游时核对：升级 dsh-pocket 时须同时替换源码归档与 `upstream.json`，并核对 npm 完整性值与 lockfile 一致。

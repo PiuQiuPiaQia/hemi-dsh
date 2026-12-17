@@ -27,11 +27,22 @@ it('loads the original preinstalled bundles and keeps their bundled switches ava
     profile: { name: 'desktop', packages: [], bundles: PACKAGES, hmr: false },
   })
   onTestFinished(() => scaffold.close())
+  // Installation precedence loads every preinstalled package from the pinned copy, so a pinned release that no
+  // longer activates under the current Cordis fails only here: the bundle rows are present but their fibers
+  // never reach `active`.
+  const plugins = await scaffold.ctx.pluginManager.listPlugins()
+  const mnemon = plugins.filter(plugin => plugin.moduleName === 'dsh-mnemon' || plugin.moduleName.startsWith('dsh-mnemon-'))
+  expect(mnemon.map(plugin => plugin.moduleName)).toEqual(expect.arrayContaining(['dsh-mnemon']))
+  for (const plugin of mnemon) {
+    expect({ entry: plugin.entryId, enabled: plugin.enabled, phase: plugin.fiberPhase, diagnostic: plugin.diagnostic })
+      .toEqual(plugin.enabled ? { entry: plugin.entryId, enabled: true, phase: 'active' } : expect.objectContaining({ enabled: false }))
+  }
   const inventory = await scaffold.ctx.pluginManager.listBundles()
   for (const name of PACKAGES) {
-    expect(inventory.find(bundle => bundle.name === name)).toMatchObject({
-      availability: 'installation', installed: false, official: false, enabled: true, removable: false, updatable: false,
-    })
+    const bundle = inventory.find(candidate => candidate.name === name)
+    expect(bundle).toMatchObject({ availability: 'installation', installed: false, official: false, enabled: true, removable: false })
+    // The pinned copy follows Hemi releases; it is not a registry or Git install, so no update target exists.
+    expect(bundle).not.toHaveProperty('update')
   }
   const originalHistory = await readFile(HISTORY, 'utf8')
   await seedSession(scaffold, originalHistory, 'preinstalled-history')
@@ -91,8 +102,6 @@ it('loads the preinstalled Browser bundle without setup', async () => {
   const scratch = await mkdtemp(join(tmpdir(), 'hemi-preinstalled-browser-'))
   onTestFinished(() => rm(scratch, { recursive: true, force: true }))
   const harnessHome = join(scratch, 'home')
-  // The scaffold stores its process overlay under profiles/scaffold even for the Desktop profile.
-  await mkdir(join(harnessHome, 'profiles', 'scaffold'), { recursive: true })
   const overlay = join(scratch, 'desktop.patch.yml')
   await writeFile(overlay, [
     '- id: hemi-model-settings',

@@ -533,8 +533,10 @@ export async function launchWebScaffold(options: LaunchOptions = {}): Promise<We
   // paths at load, and an in-process boot must NEVER touch the developer's
   // real ~/.dsh document or credential file.
   const harnessHome = options.harnessHome ?? join(workspaceCwd, '.dsh-home')
-  // Scaffolds sharing a harness home each watch their own process overlay file.
-  const overlayPath = join(harnessHome, 'profiles', 'scaffold', `${basename(workspaceCwd)}.overlay.patch.yml`)
+  // Scaffolds sharing a harness home each watch their own process overlay file. A profile reads overlays
+  // beside its own directory, so the file follows the profile under test rather than 'scaffold'.
+  const overlayPath = join(harnessHome, 'profiles', options.profile?.name ?? 'scaffold',
+    `${basename(workspaceCwd)}.overlay.patch.yml`)
   // Skill discovery is model-visible input, and its roots now resolve inside a
   // PRESET — a subtree this lane's include patches cannot reach, because the
   // roster mounts it directly per session rather than as a row of the booted
